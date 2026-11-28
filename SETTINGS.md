@@ -256,3 +256,16 @@ with open(path, 'w') as f: json.dump(settings, f)
 - Changing `bloom-scale` triggers AppBar re-registration to adjust reserved screen space.
 - Settings → General → Reset to Defaults removes every `bloom-` key from `settings.json` and `localStorage` (except the `bloom-first-run` / `bloom-app-version` lifecycle sentinels), then restarts Orbix. Pinned apps (`pinned_apps.json`) and uploaded icons (`custom_icons/`) are preserved.
 - Theme changes (`bloom-theme-*`) are applied by reading all theme values from `localStorage` and calling `applyTheme()` — the theme system depends on all five theme keys being in sync.
+
+### Full-screen Music Mode
+
+Open **Music** in Settings or the expand button in either notch player. Escape closes the music window.
+
+| Key | Default | Values |
+| --- | --- | --- |
+| `bloom-room-scene` | `cinema` | `cinema`, `constellation`, `reading`, `karaoke` |
+| `bloom-room-font` | `modern` | `modern` (Inter), `editorial` (Playfair Display), `condensed` (Oswald) |
+| `bloom-room-size` | `100` | Lyric size from 70 to 150 percent |
+| `bloom-room-blur` | `18` | Album backdrop blur from 0 to 48 pixels |
+| `bloom-room-motion` | `drift` | `still`, `drift`, `breathe` |
+| `bloom-room-edge` | `true` | Album-colored perimeter and notch outline |

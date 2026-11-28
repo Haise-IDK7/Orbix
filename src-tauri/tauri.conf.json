@@ -95,6 +95,17 @@
         "visible": false
       },
       {
+        "label": "music",
+        "title": "Orbix Music",
+        "url": "music.html",
+        "create": false,
+        "visible": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "backgroundColor": "#101018",
+        "shadow": false
+      },
+      {
         "label": "lockscreen",
         "title": "Orbix Lock Screen",
         "url": "lockscreen.html",

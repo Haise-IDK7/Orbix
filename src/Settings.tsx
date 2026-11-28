@@ -5,7 +5,7 @@ import { Effect } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { X, Settings, Palette, PanelTop, Monitor, Layers, Info, Megaphone, Lock } from "lucide-react";
+import { X, Settings, Palette, PanelTop, Monitor, Layers, Info, Megaphone, Lock, Music2 } from "lucide-react";
 import {
 	useSettings,
 	GeneralTab,
@@ -19,6 +19,7 @@ import {
 import type { SettingsTab } from "./settings/index";
 import { useAnnouncement } from "./hooks/useAnnouncement";
 import { initTheme } from "./theme";
+import { MusicTab } from "./settings/MusicTab";
 import "./Settings.css";
 
 const appWindow = getCurrentWebviewWindow();
@@ -28,6 +29,7 @@ const TABS: { id: SettingsTab; label: string; icon: typeof Settings }[] = [
 	{ id: "appearance", label: "Appearance", icon: Palette },
 	{ id: "notch", label: "Notch", icon: PanelTop },
 	{ id: "dock", label: "Dock", icon: Monitor },
+	{ id: "music", label: "Music", icon: Music2 },
 	{ id: "lockscreen", label: "Lock Screen", icon: Lock },
 	{ id: "overlays", label: "Overlays", icon: Layers },
 	{ id: "about", label: "About", icon: Info }
@@ -262,6 +264,7 @@ function SettingsApp() {
 							handleStartIconChange={settings.handleStartIconChange}
 						/>
 					)}
+					{activeTab === "music" && <MusicTab />}
 					{activeTab === "lockscreen" && <LockScreenTab />}
 					{activeTab === "overlays" && (
 						<OverlaysTab

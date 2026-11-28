@@ -47,6 +47,7 @@ export default defineConfig(async () => ({
 				overlay: "overlay.html",
 				settings: "settings.html",
 				dock: "dock.html",
+				music: "music.html",
 				lockscreen: "lockscreen.html"
 			}
 		}

@@ -34,6 +34,7 @@ import { usePomodoroRunning } from "./components/focus/pomodoroStore";
 import { AudioDeviceCard, AUDIO_CARD_HEIGHT, type AudioToast } from "./components/audio/AudioDeviceCard";
 import { ClipboardList, type ShelfPaste } from "./components/shelf/ClipboardList";
 import { PanelDots } from "./components/PanelDots";
+import { MusicRoomButton } from "./components/music/MusicRoomButton";
 import { LikeButton } from "./components/spotify/LikeButton";
 import { useSpotifyLike } from "./components/spotify/useSpotifyLike";
 import { PowerView } from "./components/power/PowerView";
@@ -3265,6 +3266,7 @@ function App() {
 																		hint={spotifyLike.hint}
 																	/>
 																)}
+																<MusicRoomButton />
 																{translateButton}
 																<button
 																	type="button"
