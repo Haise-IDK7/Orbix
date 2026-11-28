@@ -30,6 +30,10 @@ const defaults = {
 	blur: "18",
 	motion: "liquid",
 	edge: "true",
+	edgeTint: "white",
+	edgeColor: "#ffffff",
+	translation: "false",
+	language: "es",
 	lap: "6",
 	glow: "85",
 	beat: "true",
@@ -87,6 +91,8 @@ export function useMusicPreferences() {
 		color: /^#[0-9a-f]{6}$/i.test(values.color) ? values.color : defaults.color,
 		clock: choice({ ...clockFaces, hidden: "" }, values.clock, "serif"),
 		edge: values.edge === "true",
+		edgeColor: /^#[0-9a-f]{6}$/i.test(values.edgeColor) ? values.edgeColor : "#ffffff",
+		translation: values.translation === "true",
 		beat: values.beat === "true",
 		record: values.record === "true"
 	};
