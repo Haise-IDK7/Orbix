@@ -763,3 +763,40 @@ select:focus-visible,
 		scroll-behavior: auto !important;
 	}
 }
+
+/* Fluid Music Room: compositor-friendly motion and a shared artwork atmosphere. */
+.room-tools button { background: linear-gradient(145deg,#ffffff30,#ffffff09); box-shadow: inset 0 1px 1px #ffffff45,0 5px 20px #0003; backdrop-filter: blur(24px); }
+.room-byline { width: min(34vw, 360px); }
+.room-record .room-byline { width: 100%; }
+.room-seek { margin-top: 5px; width: 100%; min-width: 90px; }
+.room-seek input { width: 100%; height: 5px; display: block; margin: 8px 0; accent-color: white; cursor: pointer; }
+.room-seek input:disabled { opacity: .4; cursor: default; }
+.room-seek > div { display:flex; justify-content:space-between; font: 500 10px Inter,sans-serif; color:#ffffffb0; font-variant-numeric:tabular-nums; }
+.room-backdrop > img { filter: blur(calc(14px + var(--blur))) saturate(1.35); }
+.motion-liquid .room-backdrop > img { filter: blur(calc(12px + var(--blur))) saturate(1.5); animation: atmosphere-cover 19s ease-in-out infinite alternate; }
+.motion-liquid .liquid-overlay { animation: atmosphere-cover 15s ease-in-out infinite alternate-reverse; opacity:.65; }
+.album-ribbons { background: radial-gradient(ellipse at 18% 72%,var(--a),transparent 55%),radial-gradient(ellipse at 76% 25%,var(--b),transparent 60%),radial-gradient(ellipse at 48% 80%,#b63c8245,transparent 62%); animation-duration: 17s; }
+@keyframes atmosphere-cover { 0% { transform:translate(-3%,1%) scale(1.2) rotate(-3deg); } 50% { transform:translate(2%,-3%) scale(1.32) rotate(2deg); } 100% { transform:translate(4%,3%) scale(1.24) rotate(-1deg); } }
+.star-map { animation: star-drift 12s ease-in-out infinite alternate; }
+@keyframes star-drift { from { transform:translate(-.6%, .5%) rotate(-.4deg); } to { transform:translate(.8%,-.5%) rotate(.4deg); } }
+.star-links path { stroke: color-mix(in srgb,var(--accent) 70%,white); stroke-width:1.2; vector-effect:non-scaling-stroke; opacity:.46; }
+.star-links path.arriving { stroke-dasharray:1; animation: star-draw .48s cubic-bezier(.2,.75,.2,1) both; }
+@keyframes star-draw { from { stroke-dashoffset:1; opacity:.1; } to { stroke-dashoffset:0; opacity:.65; } }
+.star-node .star-spark { transition:width .3s,height .3s,left .3s,top .3s,background .3s; }
+.star-node.current .star-spark { filter:drop-shadow(0 0 8px white); }
+.star-node.current::before { animation: star-halo 1.4s ease-out infinite; }
+@keyframes star-halo { from { transform:scale(.65); opacity:.85; } to { transform:scale(1.75); opacity:0; } }
+.word-focus { overflow: hidden; }
+.word-focus strong { color:#fff; font-family:"Inter Variable","Segoe UI",sans-serif; font-weight:850; text-shadow:0 0 .22em #ffffff60,0 5px 25px #0008; animation: focus-flow var(--word-ms,400ms) cubic-bezier(.16,1,.3,1) both; }
+.word-before,.word-after { font-family:"Inter Variable","Segoe UI",sans-serif; font-style:normal; color:#fff; animation-duration:var(--word-ms,400ms); }
+.word-before { transform:translateX(-12%); } .word-after { transform:translateX(12%); }
+@keyframes focus-flow { from { opacity:.15; transform:translate3d(0,.23em,0) scale(.82); filter:blur(5px); } to { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0); } }
+.karaoke-word { background:linear-gradient(90deg,#fff 0 var(--fill,0%),#ffffff70 var(--fill,0%) 100%); background-clip:text; -webkit-background-clip:text; color:transparent; }
+.karaoke-translation { font:600 calc(clamp(16px,3vmin,38px) * var(--size))/1.3 "Inter Variable",sans-serif; color:#ffffffc9; margin:.7em auto; text-wrap:balance; }
+.karaoke-phrase { animation:arrive .32s cubic-bezier(.2,.75,.25,1) both; }
+.wave-aura { filter:blur(10px); opacity:calc(.23 + .7 * var(--bass,0)); }
+.wave-tail { filter:blur(4px); opacity:calc(.5 + .45 * var(--bass,0)); }
+.wave-body { stroke-width:calc(2px + 2px * var(--bass,0)); }
+.wave-tip { filter:drop-shadow(0 0 5px var(--edge-color)); }
+.music-room[data-playing="false"] .star-map,.music-room[data-playing="false"] .star-node.current::before,.music-room[data-playing="false"] .edge-run { animation-play-state:paused; }
+@media(prefers-reduced-motion:reduce){ .star-map,.star-links path,.star-node.current::before,.word-focus strong,.album-ribbons { animation:none !important; } }
