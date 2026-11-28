@@ -70,12 +70,33 @@ body,
 	z-index: 5;
 	overflow: visible;
 }
-.edge-halo {
-	filter: blur(5px);
-	opacity: 0.8;
+.edge-waves {
+	opacity: var(--glow);
 }
 .edge-run {
-	animation: trace 11s linear infinite;
+	animation: edge-travel var(--lap) linear infinite;
+}
+.wave-aura {
+	filter: blur(8px);
+	opacity: calc(0.52 + 0.43 * var(--bass, 0));
+}
+.wave-tail {
+	filter: blur(3px);
+	opacity: calc(0.65 + 0.33 * var(--bass, 0));
+}
+.wave-body {
+	opacity: 0.94;
+}
+.wave-tip {
+	filter: drop-shadow(0 0 3px var(--a));
+}
+@keyframes edge-travel {
+	from {
+		stroke-dashoffset: var(--wake);
+	}
+	to {
+		stroke-dashoffset: var(--wake-end);
+	}
 }
 .room-tools {
 	position: absolute;
@@ -314,45 +335,167 @@ select:focus-visible,
 		sans-serif;
 	margin-bottom: 12px;
 }
-.room-constellation {
+.star-map {
 	position: relative;
-	width: min(82%, 840px);
-	height: clamp(72px, 24vh, 300px);
-	margin: 0 auto 0.6em;
+	container-type: inline-size;
+	width: min(100%, 1280px);
+	height: min(100%, 65vh);
+	isolation: isolate;
 }
-.room-constellation svg {
+.star-links {
 	position: absolute;
 	inset: 0;
 	width: 100%;
 	height: 100%;
+	overflow: visible;
 }
-.room-constellation polyline {
-	fill: none;
-	stroke: #ffffff9a;
+.star-links line {
+	stroke: color-mix(in srgb, var(--accent) 76%, white);
+	opacity: 0.52;
 	stroke-width: 1;
 	vector-effect: non-scaling-stroke;
-	stroke-dasharray: 800;
-	animation: connect 1.25s ease both;
 }
-.room-constellation i {
+.star-links line.arriving {
+	transform-box: view-box;
+	animation: join-stars 0.28s cubic-bezier(0.18, 0.65, 0.3, 1) both;
+}
+@keyframes join-stars {
+	from {
+		transform: scale(0);
+		opacity: 0.2;
+	}
+	to {
+		transform: scale(1);
+		opacity: 0.8;
+	}
+}
+.star-node {
 	position: absolute;
-	width: 5px;
-	height: 5px;
-	transform: translate(-50%, -50%);
-	background: white;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+.star-spark {
+	position: absolute;
+	left: -4px;
+	top: -4px;
+	width: 8px;
+	height: 8px;
+	background: #fff;
+	clip-path: polygon(50% 0%, 61% 37%, 100% 50%, 61% 60%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+.star-node.current {
+	z-index: 1;
+}
+.star-node.current .star-spark {
+	width: 26px;
+	height: 26px;
+	left: -13px;
+	top: -13px;
+	background: var(--accent);
+	animation: ignite 0.28s ease-out both;
+}
+.star-node.current::before {
+	content: "";
+	position: absolute;
+	inset: -20px;
+	width: 40px;
+	height: 40px;
 	border-radius: 50%;
-	box-shadow: 0 0 12px 2px var(--a);
+	border: 1px solid color-mix(in srgb, var(--accent) 75%, transparent);
+	box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+	animation: ignite 0.28s ease-out both;
 }
-.room-constellation small {
+.star-label {
 	position: absolute;
-	top: 8px;
-	left: 50%;
+	left: 0;
+	top: 7px;
 	transform: translateX(-50%);
-	font: 600 calc(clamp(11px, 1.6vmin, 22px) * var(--size)) var(--face);
-	max-width: 13vw;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	text-shadow: 0 1px 4px black;
+	width: max-content;
+	max-width: var(--label-room);
+	overflow-wrap: anywhere;
+	font: 550 calc(clamp(12px, 1.6vmin, 22px) * var(--size))/1.05 var(--face);
+	text-align: center;
+	letter-spacing: -0.035em;
+	color: #eeeef6;
+	text-shadow: 0 1px 8px #050310;
+	transition:
+		font-size 0.22s,
+		color 0.22s,
+		top 0.22s;
+}
+.star-node.current .star-label {
+	top: 25px;
+	color: var(--accent);
+	font-size: calc(clamp(22px, 5vmin, 78px) * var(--size));
+	font-weight: 800;
+	text-shadow: 0 2px 12px #0b0718;
+}
+@keyframes ignite {
+	from {
+		opacity: 0.1;
+		transform: scale(0.4);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+.word-focus {
+	width: 100%;
+	max-height: 100%;
+	overflow: auto;
+	text-align: center;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+	letter-spacing: -0.055em;
+}
+.word-focus strong {
+	display: block;
+	color: var(--accent);
+	font: 850 calc(clamp(48px, 12vmin, 180px) * var(--size))/0.98 var(--face);
+	letter-spacing: -0.065em;
+	text-shadow:
+		0 3px 20px #07051092,
+		0 0 0.35em color-mix(in srgb, var(--accent) 24%, transparent);
+	animation: word-rise 0.26s cubic-bezier(0.15, 0.76, 0.23, 1) both;
+}
+.word-before,
+.word-after {
+	min-height: 1.35em;
+	font: 680 calc(clamp(18px, 3.8vmin, 58px) * var(--size))/1.2 var(--face);
+	text-shadow: 0 2px 12px #080619;
+}
+.word-before {
+	margin-bottom: 0.35em;
+	opacity: 0.67;
+	filter: blur(0.45px);
+	animation: word-recede 0.26s ease-out;
+}
+.word-after {
+	margin-top: 0.5em;
+	font-style: italic;
+	opacity: 0.92;
+	animation: word-preview 0.26s ease-out;
+}
+@keyframes word-rise {
+	from {
+		opacity: 0.4;
+		transform: translateY(0.34em) scale(0.78);
+		filter: blur(4px);
+	}
+}
+@keyframes word-recede {
+	from {
+		opacity: 0.9;
+		transform: translateY(0.55em) scale(1.18);
+	}
+}
+@keyframes word-preview {
+	from {
+		opacity: 0;
+		transform: translateY(0.4em);
+	}
 }
 .room-footer {
 	display: flex;
@@ -397,14 +540,9 @@ select:focus-visible,
 	opacity: 0.35;
 	cursor: default;
 }
-.music-room[data-playing="false"] .room-backdrop img,
-.music-room[data-playing="false"] .edge-run {
+.music-room[data-playing="false"] .room-backdrop *,
+.music-room[data-playing="false"] .room-cover {
 	animation-play-state: paused;
-}
-@keyframes trace {
-	to {
-		stroke-dashoffset: -100;
-	}
 }
 @keyframes drift {
 	from {
@@ -429,13 +567,164 @@ select:focus-visible,
 		filter: blur(3px);
 	}
 }
-@keyframes connect {
+
+.room-karaoke .sung {
+	color: var(--accent);
+}
+.room-clock time {
+	font-family: var(--clock-face);
+	font-size: calc(clamp(32px, 6.2vmin, 90px) * var(--clock-size));
+}
+[data-clock="hidden"] .room-clock {
+	visibility: hidden;
+	height: calc(var(--notch-depth) + 3vh);
+	overflow: hidden;
+	padding: 0;
+}
+[data-clock="light"] .room-clock time {
+	font-weight: 300;
+}
+[data-clock="rounded"] .room-clock time,
+[data-clock="modern"] .room-clock time {
+	font-weight: 700;
+}
+.room-transport {
+	--glass-rgb: 20 18 28;
+	--glass-blur: 16px;
+	background: rgb(var(--glass-rgb) / var(--card-opacity));
+	border-color: rgb(255 255 255 / calc(var(--card-opacity) * 0.45));
+	backdrop-filter: blur(calc(var(--glass-blur) * var(--card-opacity)));
+	zoom: var(--player-size);
+}
+[data-glass="liquid"] .room-transport {
+	--glass-rgb: 104 104 122;
+	--glass-blur: 26px;
+	box-shadow:
+		inset 0 1px 2px rgb(255 255 255 / calc(0.65 * var(--card-opacity))),
+		inset 0 -3px 8px rgb(10 10 20 / calc(0.6 * var(--card-opacity)));
+}
+[data-glass="dark"] .room-transport {
+	--glass-rgb: 5 5 10;
+	--glass-blur: 2px;
+}
+.room-mini {
+	zoom: var(--player-size);
+}
+[data-record="true"] .room-cover {
+	border-radius: 50%;
+	animation: vinyl 14s linear infinite;
+	mask-image: radial-gradient(circle, transparent 0 4%, black 5%);
+}
+@keyframes vinyl {
+	to {
+		transform: rotate(1turn);
+	}
+}
+.liquid-overlay,
+.album-ribbons {
+	position: absolute;
+	inset: -8%;
+	pointer-events: none;
+}
+.motion-liquid .room-backdrop > img {
+	animation: cover-swell 12s ease-in-out infinite alternate;
+	filter: blur(calc(var(--blur) * 0.52)) saturate(1.2);
+}
+.liquid-overlay {
+	mix-blend-mode: screen;
+	opacity: 0.53;
+	mask-image: radial-gradient(ellipse at 70% 65%, black, transparent 74%);
+	animation: liquid-shift 11s ease-in-out infinite alternate;
+}
+.liquid-overlay img {
+	filter: blur(calc(6px + var(--blur))) saturate(1.6);
+	object-position: 65% 35%;
+}
+.album-ribbons {
+	background:
+		radial-gradient(ellipse at 18% 75%, var(--a), transparent 53%),
+		radial-gradient(ellipse at 83% 27%, var(--b), transparent 60%);
+	mix-blend-mode: soft-light;
+	opacity: 0.75;
+	animation: ribbons 10s ease-in-out infinite alternate;
+}
+.motion-aurora .album-ribbons {
+	mix-blend-mode: screen;
+	opacity: 0.58;
+	animation-duration: 8s;
+}
+.motion-aurora .room-backdrop > img {
+	filter: blur(calc(var(--blur) + 8px)) brightness(0.62);
+	animation: cover-swell 18s ease-in-out infinite alternate-reverse;
+}
+@keyframes cover-swell {
 	from {
-		stroke-dashoffset: 800;
+		transform: scale(1.1) translate(-1%, 1%);
 	}
 	to {
-		stroke-dashoffset: 0;
+		transform: scale(1.26) translate(3%, -2%);
 	}
+}
+@keyframes liquid-shift {
+	from {
+		transform: scale(1.12) translate(4%, -2%) rotate(-3deg);
+	}
+	to {
+		transform: scale(1.25) translate(-6%, 3%) rotate(4deg);
+	}
+}
+@keyframes ribbons {
+	from {
+		transform: scale(1.02) translate(-8%, 4%) rotate(-9deg);
+	}
+	to {
+		transform: scale(1.22) translate(6%, -5%) rotate(12deg);
+	}
+}
+.room-panel {
+	position: fixed;
+	inset: 12px 12px auto auto;
+	width: min(350px, calc(100vw - 24px));
+	max-height: calc(100dvh - 24px);
+	overflow: auto;
+	overscroll-behavior: contain;
+	margin: 0;
+	padding: 0 14px 8px;
+	background: #17151ef2;
+	color: #f5f2f9;
+	border: 1px solid #ffffff35;
+	border-radius: 16px;
+	box-shadow: 0 16px 64px #0006;
+	scrollbar-width: thin;
+}
+.room-panel::backdrop {
+	background: #05041026;
+}
+.room-panel header {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: #191720;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 14px 2px 10px;
+}
+.room-panel h2 {
+	margin: 0;
+	font-size: 16px;
+	letter-spacing: -0.03em;
+}
+.room-panel button {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	background: #ffffff0d;
+	color: white;
+	border: 1px solid #ffffff26;
+	border-radius: 50%;
+	cursor: pointer;
 }
 @media (max-width: 650px) {
 	.room-tools {

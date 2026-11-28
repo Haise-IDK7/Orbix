@@ -1,5 +1,8 @@
 //! The listening room is created on demand. Closing it releases its WebView.
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager, WebviewWindowBuilder};
+
+pub static ROOM_OPEN: AtomicBool = AtomicBool::new(false);
 
 #[tauri::command]
 pub async fn open_music_room(app: AppHandle) -> Result<(), String> {
@@ -8,9 +11,16 @@ pub async fn open_music_room(app: AppHandle) -> Result<(), String> {
         None => {
             let config = app.config().app.windows.iter().find(|w| w.label == "music")
                 .ok_or("Music window configuration is missing")?;
-            WebviewWindowBuilder::from_config(&app, config)
+            let room = WebviewWindowBuilder::from_config(&app, config)
                 .and_then(|builder| builder.build())
-                .map_err(|e| e.to_string())?
+                .map_err(|e| e.to_string())?;
+            ROOM_OPEN.store(true, Ordering::Relaxed);
+            room.on_window_event(|event| {
+                if matches!(event, tauri::WindowEvent::Destroyed) {
+                    ROOM_OPEN.store(false, Ordering::Relaxed);
+                }
+            });
+            room
         }
     };
     if let Some(monitor) = app.get_webview_window("main")

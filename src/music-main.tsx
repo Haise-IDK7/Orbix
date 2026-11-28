@@ -1,14 +1,26 @@
-import { StrictMode, useEffect, useState, type CSSProperties } from "react";
+import { StrictMode, useEffect, useState, useRef, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ChevronDown, Disc3, Music2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import {
+	ChevronDown,
+	Disc3,
+	Music2,
+	Pause,
+	Play,
+	SkipBack,
+	SkipForward,
+	SlidersHorizontal,
+	X
+} from "lucide-react";
 import { useLyrics, useActiveLyricIndex } from "./hooks/useLyrics";
 import { useStoredSetting } from "./hooks/useStoredSetting";
 import { AlbumFrame, sampleCover } from "./components/music/AlbumFrame";
-import { Constellation, Karaoke, Reading } from "./components/music/LyricScenes";
-import { faces, scenes, useMusicPreferences } from "./components/music/preferences";
+import { WordScene } from "./components/music/WordScene";
+import { MusicControls } from "./components/music/MusicControls";
+import { Reading } from "./components/music/LyricScenes";
+import { clockFaces, faces, scenes, useMusicPreferences } from "./components/music/preferences";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/oswald";
 import "@fontsource-variable/playfair-display";
@@ -87,6 +99,7 @@ const control = (cmd: string) => invoke(cmd).catch(console.error);
 
 function MusicRoom() {
 	const p = useMusicPreferences();
+	const panel = useRef<HTMLDialogElement>(null);
 	const [scale] = useStoredSetting("bloom-notch-scale", localStorage.getItem("bloom-scale") || "1");
 	const media = useMedia();
 	const art = media?.artwork?.[0];
@@ -109,7 +122,7 @@ function MusicRoom() {
 	const [trackKey, artist] = [media?.title || "", media?.artist || ""];
 	useEffect(() => {
 		const keydown = (e: KeyboardEvent) => {
-			if (e.key === "Escape") close();
+			if (e.key === "Escape" && !panel.current?.open) close();
 		};
 		window.addEventListener("keydown", keydown);
 		return () => window.removeEventListener("keydown", keydown);
@@ -139,11 +152,26 @@ function MusicRoom() {
 		<main
 			className={`music-room scene-${p.scene} motion-${p.motion}`}
 			data-playing={!!media?.is_playing}
+			data-clock={p.clock}
+			data-glass={p.glass}
+			data-record={p.record}
 			style={
 				{
 					"--a": colors?.[0] || "#b9abe1",
 					"--b": colors?.[1] || "#91b3cb",
 					"--blur": p.blur + "px",
+					"--accent":
+						p.tint === "custom"
+							? p.color
+							: p.tint === "white"
+								? "#fff9ec"
+								: "color-mix(in srgb,var(--a) 65%,white)",
+					"--lap": p.lap + "s",
+					"--glow": p.glow / 100,
+					"--clock-face": p.clock === "hidden" ? faces.modern : clockFaces[p.clock],
+					"--clock-size": p.clockSize / 100,
+					"--card-opacity": p.opacity / 100,
+					"--player-size": p.playerSize / 100,
 					"--size": p.size / 100,
 					"--face": faces[p.font],
 					"--notch-depth": 26 * size + "px"
@@ -152,16 +180,22 @@ function MusicRoom() {
 		>
 			<div className="room-backdrop" aria-hidden="true">
 				{image && <img key={image} src={image} alt="" />}
+				{p.motion === "liquid" && image && (
+					<div className="liquid-overlay">
+						<img src={image} alt="" />
+					</div>
+				)}
+				{(p.motion === "aurora" || p.motion === "liquid") && <div className="album-ribbons" />}
 			</div>
 			<div className="room-shade" />
-			<AlbumFrame lit={p.edge} scale={size} />
+			<AlbumFrame lit={p.edge} scale={size} beat={p.beat && !!media?.is_playing} />
 			<Clock />
 			<nav className="room-tools" aria-label="Music Mode">
 				<label className="room-select">
 					<select
 						aria-label="Lyric style"
 						value={p.scene}
-						onChange={(e) => p.setScene(e.target.value)}
+						onChange={(e) => p.set("scene", e.target.value)}
 					>
 						{Object.entries(scenes).map(([id, label]) => (
 							<option key={id} value={id}>
@@ -171,10 +205,37 @@ function MusicRoom() {
 					</select>
 					<ChevronDown size={13} />
 				</label>
+				<button
+					aria-label="Customize Music Mode"
+					title="Customize"
+					onClick={() => panel.current?.showModal()}
+				>
+					<SlidersHorizontal size={16} />
+				</button>
 				<button aria-label="Close Music Mode" title="Close (Esc)" onClick={close}>
 					<X size={18} />
 				</button>
 			</nav>
+			<dialog
+				ref={panel}
+				className="room-panel"
+				aria-labelledby="music-panel-title"
+				onClick={(e) => {
+					if (
+						e.target === panel.current &&
+						e.clientX < e.currentTarget.getBoundingClientRect().left
+					)
+						panel.current?.close();
+				}}
+			>
+				<header>
+					<h2 id="music-panel-title">Music settings</h2>
+					<button aria-label="Close customization" onClick={() => panel.current?.close()}>
+						<X size={16} />
+					</button>
+				</header>
+				<MusicControls p={p} />
+			</dialog>
 			<div className="room-stage">
 				{reading && (
 					<aside className="room-record">
@@ -193,7 +254,7 @@ function MusicRoom() {
 							<Music2 size={28} />
 							{statusMessage[lyrics.status]}
 						</div>
-					) : reading ? (
+					) : p.scene === "reading" ? (
 						<Reading
 							lines={lyrics.lines}
 							index={index}
@@ -205,31 +266,19 @@ function MusicRoom() {
 									: undefined
 							}
 						/>
-					) : (
+					) : !line?.text || !media ? (
+						<div className="room-rest" aria-label="Instrumental break">
+							♪
+						</div>
+					) : p.scene === "cinema" ? (
 						<div className="room-phrase" key={index}>
-							{p.scene === "constellation" && line?.text && (
-								<Constellation line={line.text} index={index} />
-							)}
-							{p.scene === "cinema" && lyrics.lines[index - 1]?.text && (
+							{lyrics.lines[index - 1]?.text && (
 								<div className="room-echo">{lyrics.lines[index - 1].text}</div>
 							)}
-							{!line?.text ? (
-								<div className="room-rest" aria-label="Instrumental break">
-									♪
-								</div>
-							) : p.scene === "karaoke" && media ? (
-								<Karaoke
-									line={line}
-									clock={media}
-									end={lyrics.lines[index + 1]?.timeMs ?? (media.duration_ms || line.timeMs + 4000)}
-								/>
-							) : (
-								<div className="room-line">{line.text}</div>
-							)}
-							{p.scene === "karaoke" && (
-								<div className="room-next">{lyrics.lines[index + 1]?.text}</div>
-							)}
+							<div className="room-line">{line.text}</div>
 						</div>
+					) : (
+						<WordScene scene={p.scene} lines={lyrics.lines} index={index} media={media} />
 					)}
 				</section>
 			</div>

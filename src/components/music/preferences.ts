@@ -1,8 +1,11 @@
-import { useStoredSetting } from "../../hooks/useStoredSetting";
+import { useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useSettingsSync } from "../../hooks/useSettingsSync";
 
 export const scenes = {
-	cinema: "Cinema",
+	focus: "Word Focus",
 	constellation: "Constellation",
+	cinema: "Cinema",
 	reading: "Reading",
 	karaoke: "Karaoke"
 };
@@ -11,33 +14,81 @@ export const faces = {
 	editorial: '"Playfair Display Variable", Georgia, serif',
 	condensed: '"Oswald Variable", "Arial Narrow", sans-serif'
 };
-export function useMusicPreferences() {
-	const [scene, setScene] = useStoredSetting("bloom-room-scene", "cinema");
-	const [font, setFont] = useStoredSetting("bloom-room-font", "modern");
-	const [size, setSize] = useStoredSetting("bloom-room-size", "100");
-	const [blur, setBlur] = useStoredSetting("bloom-room-blur", "18");
-	const [motion, setMotion] = useStoredSetting("bloom-room-motion", "drift");
-	const [edge, setEdge] = useStoredSetting("bloom-room-edge", "true");
-	return {
-		scene: Object.prototype.hasOwnProperty.call(scenes, scene)
-			? (scene as keyof typeof scenes)
-			: ("cinema" as const),
-		font: Object.prototype.hasOwnProperty.call(faces, font)
-			? (font as keyof typeof faces)
-			: ("modern" as const),
-		size: bounded(size, 70, 150, 100),
-		blur: bounded(blur, 0, 48, 18),
-		motion,
-		edge: edge === "true",
-		setScene,
-		setFont,
-		setSize,
-		setBlur,
-		setMotion,
-		setEdge
-	};
-}
+export const clockFaces = {
+	serif: faces.editorial,
+	rounded: '"Trebuchet MS", sans-serif',
+	classic: "Georgia, serif",
+	light: '"Segoe UI Light", sans-serif',
+	mono: "Consolas, monospace",
+	tall: faces.condensed,
+	modern: faces.modern
+};
+const defaults = {
+	scene: "focus",
+	font: "modern",
+	size: "100",
+	blur: "18",
+	motion: "liquid",
+	edge: "true",
+	lap: "6",
+	glow: "85",
+	beat: "true",
+	tint: "album",
+	color: "#a9c2ff",
+	clock: "serif",
+	clockSize: "100",
+	glass: "frosted",
+	opacity: "65",
+	playerSize: "100",
+	record: "false"
+};
+type Key = keyof typeof defaults;
+const keys = Object.keys(defaults) as Key[];
+const storageKey = (key: Key) => "bloom-room-" + key;
 function bounded(value: string, min: number, max: number, fallback: number) {
 	const n = Number(value);
 	return Number.isFinite(n) && value.trim() ? Math.min(max, Math.max(min, n)) : fallback;
 }
+function choice<T extends object>(choices: T, value: string, fallback: keyof T): keyof T {
+	return Object.prototype.hasOwnProperty.call(choices, value) ? (value as keyof T) : fallback;
+}
+
+export function useMusicPreferences() {
+	const [values, setValues] = useState(
+		() =>
+			Object.fromEntries(
+				keys.map((k) => [k, localStorage.getItem(storageKey(k)) ?? defaults[k]])
+			) as typeof defaults
+	);
+	const update = (key: Key, value: string) =>
+		setValues((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));
+	useSettingsSync(
+		Object.fromEntries(
+			keys.map((k) => [storageKey(k), (value: unknown) => update(k, String(value))])
+		)
+	);
+	const set = (key: Key, value: string) => {
+		update(key, value);
+		localStorage.setItem(storageKey(key), value);
+		invoke("save_setting", { key: storageKey(key), value }).catch(console.error);
+	};
+	return {
+		...values,
+		set,
+		scene: choice(scenes, values.scene, "focus"),
+		font: choice(faces, values.font, "modern"),
+		size: bounded(values.size, 70, 150, 100),
+		blur: bounded(values.blur, 0, 48, 18),
+		lap: bounded(values.lap, 2, 16, 6),
+		glow: bounded(values.glow, 10, 100, 85),
+		opacity: bounded(values.opacity, 0, 100, 65),
+		playerSize: bounded(values.playerSize, 75, 135, 100),
+		clockSize: bounded(values.clockSize, 65, 145, 100),
+		color: /^#[0-9a-f]{6}$/i.test(values.color) ? values.color : defaults.color,
+		clock: choice({ ...clockFaces, hidden: "" }, values.clock, "serif"),
+		edge: values.edge === "true",
+		beat: values.beat === "true",
+		record: values.record === "true"
+	};
+}
+export type MusicPreferences = ReturnType<typeof useMusicPreferences>;

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+
+import { listen } from "@tauri-apps/api/event";
 
 /** Sample the cover once per track. Bucket frequent colors so one bright pixel
  * cannot overpower the artwork; keep grayscale covers neutral. */
@@ -31,7 +33,24 @@ export function sampleCover(image: HTMLImageElement): string[] {
 	});
 }
 
-export function AlbumFrame({ lit, scale }: { lit: boolean; scale: number }) {
+export function AlbumFrame({ lit, scale, beat }: { lit: boolean; scale: number; beat: boolean }) {
+	const frame = useRef<SVGSVGElement>(null);
+	useEffect(() => {
+		const el = frame.current;
+		if (!el || !lit || !beat) return;
+		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+		let live = true;
+		const off = listen<{ frequencies: number[] }>("audio-visualization", ({ payload }) => {
+			if (!live || reduced.matches) return;
+			const bass = payload.frequencies[0] ?? 0;
+			el.style.setProperty("--bass", String(Math.max(0, Math.min(1, (bass - 0.18) / 0.82))));
+		});
+		return () => {
+			live = false;
+			el.style.removeProperty("--bass");
+			off.then((f) => f()).catch(console.error);
+		};
+	}, [lit, beat]);
 	const [viewport, setViewport] = useState(() => [innerWidth, innerHeight]);
 	useEffect(() => {
 		const resize = () => setViewport([innerWidth, innerHeight]);
@@ -49,7 +68,7 @@ export function AlbumFrame({ lit, scale }: { lit: boolean; scale: number }) {
 		dip +
 		` H ${w - 12} Q ${w - 3} 3 ${w - 3} 12 V ${h - 12} Q ${w - 3} ${h - 3} ${w - 12} ${h - 3} H 12 Q 3 ${h - 3} 3 ${h - 12} V 12 Q 3 3 12 3 Z`;
 	return (
-		<svg className="album-frame" aria-hidden="true" viewBox={`0 0 ${w} ${h}`}>
+		<svg ref={frame} className="album-frame" aria-hidden="true" viewBox={`0 0 ${w} ${h}`}>
 			<defs>
 				<linearGradient id="album-spectrum">
 					<stop stopColor="var(--a)" />
@@ -59,17 +78,32 @@ export function AlbumFrame({ lit, scale }: { lit: boolean; scale: number }) {
 			</defs>
 			<path d={dip + ` V 0 H ${l - 8} Z`} fill="#08080b" />
 			{lit && (
-				<g fill="none" stroke="url(#album-spectrum)">
-					<path className="edge-halo" d={perimeter} strokeWidth="6" />
-					<path d={perimeter} strokeWidth="1.5" opacity=".72" />
-					<path
-						className="edge-run"
-						d={perimeter}
-						pathLength="100"
-						strokeDasharray="10 90"
-						strokeLinecap="round"
-						strokeWidth="2.8"
-					/>
+				<g fill="none" strokeLinecap="round" className="edge-waves">
+					<path d={perimeter} stroke="url(#album-spectrum)" strokeWidth="1" opacity=".2" />
+					{/* All passes share a moving leading edge; progressively shorter dashes
+					 * build the colored wake, bright crest and fine white tip. */}
+					{[
+						{ length: 34, width: 13, color: "var(--b)", cls: "wave-aura" },
+						{ length: 22, width: 6, color: "var(--a)", cls: "wave-tail" },
+						{ length: 12, width: 3, color: "var(--a)", cls: "wave-body" },
+						{ length: 4, width: 2.2, color: "white", cls: "wave-tip" }
+					].map(({ length, width, color, cls }) => (
+						<path
+							key={cls}
+							className={"edge-run " + cls}
+							d={perimeter}
+							pathLength="100"
+							stroke={color}
+							strokeWidth={width}
+							strokeDasharray={length + " " + (100 - length)}
+							style={
+								{
+									"--wake": length + "px",
+									"--wake-end": length - 100 + "px"
+								} as React.CSSProperties
+							}
+						/>
+					))}
 				</g>
 			)}
 		</svg>

@@ -263,9 +263,25 @@ Open **Music** in Settings or the expand button in either notch player. Escape c
 
 | Key | Default | Values |
 | --- | --- | --- |
-| `bloom-room-scene` | `cinema` | `cinema`, `constellation`, `reading`, `karaoke` |
+| `bloom-room-scene` | `focus` | `focus`, `cinema`, `constellation`, `reading`, `karaoke` |
 | `bloom-room-font` | `modern` | `modern` (Inter), `editorial` (Playfair Display), `condensed` (Oswald) |
 | `bloom-room-size` | `100` | Lyric size from 70 to 150 percent |
 | `bloom-room-blur` | `18` | Album backdrop blur from 0 to 48 pixels |
-| `bloom-room-motion` | `drift` | `still`, `drift`, `breathe` |
+| `bloom-room-motion` | `liquid` | `liquid`, `aurora`, `still`, `drift`, `breathe` |
 | `bloom-room-edge` | `true` | Album-colored perimeter and notch outline |
+
+Word Focus places the sung word between the preceding and upcoming words. Constellation lights a star for each sung word. Both use word timestamps when available and estimate timing within line-only lyrics. The room's Customize button changes the same settings in place.
+
+| Key | Default | Values |
+| --- | --- | --- |
+| `bloom-room-lap` | `6` | Seconds per trip around the screen and notch, 2–16 |
+| `bloom-room-glow` | `85` | Wave intensity, 10–100% |
+| `bloom-room-beat` | `true` | Modulate glow with playback bass |
+| `bloom-room-tint` | `album` | Lyric highlight from `album`, `white`, or `custom` |
+| `bloom-room-color` | `#a9c2ff` | Custom lyric highlight in hex |
+| `bloom-room-clock` | `serif` | `serif`, `classic`, `rounded`, `light`, `mono`, `modern`, `tall`, `hidden` |
+| `bloom-room-clockSize` | `100` | Clock size, 65–145% |
+| `bloom-room-glass` | `frosted` | Player finish, `frosted`, `liquid`, or `dark` |
+| `bloom-room-opacity` | `65` | Player card opacity, 0–100% |
+| `bloom-room-playerSize` | `100` | Player size, 75–135% |
+| `bloom-room-record` | `false` | Display album art as a rotating record during playback |
