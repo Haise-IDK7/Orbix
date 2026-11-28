@@ -4,14 +4,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
-	ChevronDown,
 	Disc3,
 	Music2,
 	Pause,
 	Play,
 	SkipBack,
 	SkipForward,
-	SlidersHorizontal,
+	Settings,
 	X
 } from "lucide-react";
 import { useLyrics, useActiveLyricIndex } from "./hooks/useLyrics";
@@ -20,11 +19,12 @@ import { AlbumFrame, sampleCover } from "./components/music/AlbumFrame";
 import { WordScene } from "./components/music/WordScene";
 import { MusicControls } from "./components/music/MusicControls";
 import { Reading } from "./components/music/LyricScenes";
-import { clockFaces, faces, scenes, useMusicPreferences } from "./components/music/preferences";
+import { clockFaces, faces, useMusicPreferences } from "./components/music/preferences";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/oswald";
 import "@fontsource-variable/playfair-display";
 import "./components/music/MusicRoom.css";
+import { useLyricsTranslation } from "./components/lyrics/useLyricsTranslation";
 
 interface Media {
 	title: string;
@@ -97,6 +97,34 @@ const statusMessage = {
 const close = () => getCurrentWindow().close().catch(console.error);
 const control = (cmd: string) => invoke(cmd).catch(console.error);
 
+function SeekBar({ media }: { media: Media }) {
+	const [position, setPosition] = useState(media.position_ms);
+	const [draft, setDraft] = useState<number | null>(null);
+	useEffect(() => {
+		const tick = () => setPosition(Math.min(media.duration_ms, Math.max(0, media.position_ms + (media.is_playing && media.position_updated_at > 0 ? Math.max(0, Date.now() - media.position_updated_at) : 0))));
+		tick();
+		const timer = window.setInterval(tick, 100);
+		return () => window.clearInterval(timer);
+	}, [media.position_ms, media.position_updated_at, media.is_playing, media.duration_ms]);
+	const seek = (ms: number) => {
+		setDraft(null);
+		setPosition(ms);
+		invoke("media_seek", { positionMs: ms }).catch(console.error);
+	};
+	const time = (ms: number) => Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+	const value = draft ?? position;
+	return <div className="room-seek">
+		<input type="range" aria-label="Playback position" min={0} max={Math.max(1, media.duration_ms)} step={100} value={value}
+			disabled={!media.seek_enabled || media.duration_ms <= 0}
+			onChange={e => setDraft(Number(e.target.value))}
+			onPointerUp={e => seek(Number(e.currentTarget.value))}
+			onPointerCancel={() => setDraft(null)}
+			onKeyUp={e => { if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(e.key)) seek(Number(e.currentTarget.value)); }}
+			onBlur={() => { if (draft !== null) seek(draft); }}
+		/>
+		<div><span>{time(value)}</span><span>{time(media.duration_ms)}</span></div>
+	</div>;
+}
 function MusicRoom() {
 	const p = useMusicPreferences();
 	const panel = useRef<HTMLDialogElement>(null);
@@ -119,6 +147,7 @@ function MusicRoom() {
 		isPlaying: !!media?.is_playing
 	});
 	const line = lyrics.lines[index];
+	const translation = useLyricsTranslation(lyrics.lines.map(l => l.text), p.scene === "karaoke" && p.translation && lyrics.status === "synced", p.language);
 	const [trackKey, artist] = [media?.title || "", media?.artist || ""];
 	useEffect(() => {
 		const keydown = (e: KeyboardEvent) => {
@@ -144,6 +173,7 @@ function MusicRoom() {
 		<div className="room-byline">
 			<strong>{trackKey || "Orbix Music"}</strong>
 			{artist && <span>{artist}</span>}
+			{media && <SeekBar key={trackKey + artist} media={media} />}
 		</div>
 	);
 	const reading = p.scene === "reading";
@@ -166,6 +196,7 @@ function MusicRoom() {
 							: p.tint === "white"
 								? "#fff9ec"
 								: "color-mix(in srgb,var(--a) 65%,white)",
+					"--edge-color": p.edgeTint === "custom" ? p.edgeColor : p.edgeTint === "album" ? "var(--a)" : "#ffffff",
 					"--lap": p.lap + "s",
 					"--glow": p.glow / 100,
 					"--clock-face": p.clock === "hidden" ? faces.modern : clockFaces[p.clock],
@@ -191,26 +222,12 @@ function MusicRoom() {
 			<AlbumFrame lit={p.edge} scale={size} beat={p.beat && !!media?.is_playing} />
 			<Clock />
 			<nav className="room-tools" aria-label="Music Mode">
-				<label className="room-select">
-					<select
-						aria-label="Lyric style"
-						value={p.scene}
-						onChange={(e) => p.set("scene", e.target.value)}
-					>
-						{Object.entries(scenes).map(([id, label]) => (
-							<option key={id} value={id}>
-								{label}
-							</option>
-						))}
-					</select>
-					<ChevronDown size={13} />
-				</label>
 				<button
 					aria-label="Customize Music Mode"
 					title="Customize"
 					onClick={() => panel.current?.showModal()}
 				>
-					<SlidersHorizontal size={16} />
+					<Settings size={18} />
 				</button>
 				<button aria-label="Close Music Mode" title="Close (Esc)" onClick={close}>
 					<X size={18} />
@@ -278,7 +295,8 @@ function MusicRoom() {
 							<div className="room-line">{line.text}</div>
 						</div>
 					) : (
-						<WordScene scene={p.scene} lines={lyrics.lines} index={index} media={media} />
+						<WordScene scene={p.scene} lines={lyrics.lines} index={index} media={media}
+							translation={translation.status === "ready" ? translation.lines[index] : translation.status === "loading" ? "Translating…" : translation.status === "error" ? "Translation unavailable" : undefined} />
 					)}
 				</section>
 			</div>
