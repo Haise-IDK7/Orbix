@@ -1,7 +1,5 @@
 import { useEffect, useState, useRef } from "react";
 
-import { listen } from "@tauri-apps/api/event";
-
 /** Sample the cover once per track. Bucket frequent colors so one bright pixel
  * cannot overpower the artwork; keep grayscale covers neutral. */
 export function sampleCover(image: HTMLImageElement): string[] {
@@ -33,24 +31,39 @@ export function sampleCover(image: HTMLImageElement): string[] {
 	});
 }
 
-export function AlbumFrame({ lit, scale, beat }: { lit: boolean; scale: number; beat: boolean }) {
+export function AlbumFrame({ lit, scale, lap }: { lit: boolean; scale: number; lap: number }) {
 	const frame = useRef<SVGSVGElement>(null);
 	useEffect(() => {
-		const el = frame.current;
-		if (!el || !lit || !beat) return;
+		const svg = frame.current;
+		if (!svg || !lit) return;
 		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-		let live = true;
-		const off = listen<{ frequencies: number[] }>("audio-visualization", ({ payload }) => {
-			if (!live || reduced.matches) return;
-			const bass = payload.frequencies[0] ?? 0;
-			el.style.setProperty("--bass", String(Math.max(0, Math.min(1, (bass - 0.18) / 0.82))));
-		});
-		return () => {
-			live = false;
-			el.style.removeProperty("--bass");
-			off.then((f) => f()).catch(console.error);
+		const paths = svg.querySelectorAll<SVGPathElement>(".edge-run");
+		const root = svg.closest("main")!;
+		let id = 0,
+			phase = 0,
+			last = performance.now(),
+			time = 0;
+		const tick = (now: number) => {
+			const dt = Math.min(64, now - last);
+			last = now;
+			time += dt / 1000;
+			const pulse = Number(getComputedStyle(root).getPropertyValue("--pulse")) || 0;
+			if (!reduced.matches) phase = (phase + (dt / (lap * 10)) * (1 + pulse * 0.18)) % 100;
+			const stretch = reduced.matches ? 1 : 1 + Math.sin(time * 0.8) * 0.22 + pulse * 0.35;
+			paths.forEach((path, i) => {
+				const length = [42, 30, 18, 7][i] * stretch;
+				path.style.strokeDasharray = length + " " + (100 - length);
+				path.style.strokeDashoffset = String(length - phase);
+			});
+			svg.style.setProperty(
+				"--edge-breath",
+				String(reduced.matches ? 1 : 0.87 + 0.13 * Math.sin(time * 1.2))
+			);
+			id = requestAnimationFrame(tick);
 		};
-	}, [lit, beat]);
+		id = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(id);
+	}, [lit, lap]);
 	const [viewport, setViewport] = useState(() => [innerWidth, innerHeight]);
 	useEffect(() => {
 		const resize = () => setViewport([innerWidth, innerHeight]);
@@ -69,24 +82,22 @@ export function AlbumFrame({ lit, scale, beat }: { lit: boolean; scale: number; 
 		` H ${w - 12} Q ${w - 3} 3 ${w - 3} 12 V ${h - 12} Q ${w - 3} ${h - 3} ${w - 12} ${h - 3} H 12 Q 3 ${h - 3} 3 ${h - 12} V 12 Q 3 3 12 3 Z`;
 	return (
 		<svg ref={frame} className="album-frame" aria-hidden="true" viewBox={`0 0 ${w} ${h}`}>
-			<defs>
-				<linearGradient id="album-spectrum">
-					<stop stopColor="var(--a)" />
-					<stop offset=".5" stopColor="white" />
-					<stop offset="1" stopColor="var(--b)" />
-				</linearGradient>
-			</defs>
 			<path d={dip + ` V 0 H ${l - 8} Z`} fill="#08080b" />
 			{lit && (
 				<g fill="none" strokeLinecap="round" className="edge-waves">
-					<path d={perimeter} stroke="url(#album-spectrum)" strokeWidth="1" opacity=".2" />
+					<path d={perimeter} stroke="var(--edge-color)" strokeWidth="1.2" opacity=".32" />
 					{/* All passes share a moving leading edge; progressively shorter dashes
 					 * build the colored wake, bright crest and fine white tip. */}
 					{[
-						{ length: 34, width: 13, color: "var(--b)", cls: "wave-aura" },
-						{ length: 22, width: 6, color: "var(--a)", cls: "wave-tail" },
-						{ length: 12, width: 3, color: "var(--a)", cls: "wave-body" },
-						{ length: 4, width: 2.2, color: "white", cls: "wave-tip" }
+						{ length: 34, width: 13, color: "var(--edge-color)", cls: "wave-aura" },
+						{ length: 22, width: 6, color: "var(--edge-color)", cls: "wave-tail" },
+						{ length: 12, width: 3, color: "var(--edge-color)", cls: "wave-body" },
+						{
+							length: 4,
+							width: 2.2,
+							color: "color-mix(in srgb,var(--edge-color) 25%,white)",
+							cls: "wave-tip"
+						}
 					].map(({ length, width, color, cls }) => (
 						<path
 							key={cls}
@@ -96,12 +107,6 @@ export function AlbumFrame({ lit, scale, beat }: { lit: boolean; scale: number; 
 							stroke={color}
 							strokeWidth={width}
 							strokeDasharray={length + " " + (100 - length)}
-							style={
-								{
-									"--wake": length + "px",
-									"--wake-end": length - 100 + "px"
-								} as React.CSSProperties
-							}
 						/>
 					))}
 				</g>
