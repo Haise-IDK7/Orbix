@@ -40,13 +40,22 @@ export function AlbumFrame({ lit, scale, beat }: { lit: boolean; scale: number; 
 		if (!el || !lit || !beat) return;
 		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 		let live = true;
+		let target = 0, smoothed = 0, raf = 0;
+		const animate = () => {
+			smoothed += (target - smoothed) * (target > smoothed ? 0.22 : 0.07);
+			el.style.setProperty("--bass", String(smoothed));
+			target *= 0.985;
+			raf = requestAnimationFrame(animate);
+		};
+		raf = requestAnimationFrame(animate);
 		const off = listen<{ frequencies: number[] }>("audio-visualization", ({ payload }) => {
 			if (!live || reduced.matches) return;
 			const bass = payload.frequencies[0] ?? 0;
-			el.style.setProperty("--bass", String(Math.max(0, Math.min(1, (bass - 0.18) / 0.82))));
+			target = Math.max(0, Math.min(1, (bass - 0.12) / 0.88));
 		});
 		return () => {
 			live = false;
+			cancelAnimationFrame(raf);
 			el.style.removeProperty("--bass");
 			off.then((f) => f()).catch(console.error);
 		};
@@ -79,13 +88,13 @@ export function AlbumFrame({ lit, scale, beat }: { lit: boolean; scale: number; 
 			<path d={dip + ` V 0 H ${l - 8} Z`} fill="#08080b" />
 			{lit && (
 				<g fill="none" strokeLinecap="round" className="edge-waves">
-					<path d={perimeter} stroke="url(#album-spectrum)" strokeWidth="1" opacity=".2" />
+					<path d={perimeter} stroke="var(--edge-color)" strokeWidth="1" opacity=".2" />
 					{/* All passes share a moving leading edge; progressively shorter dashes
 					 * build the colored wake, bright crest and fine white tip. */}
 					{[
-						{ length: 34, width: 13, color: "var(--b)", cls: "wave-aura" },
-						{ length: 22, width: 6, color: "var(--a)", cls: "wave-tail" },
-						{ length: 12, width: 3, color: "var(--a)", cls: "wave-body" },
+						{ length: 38, width: 22, color: "var(--edge-color)", cls: "wave-aura" },
+						{ length: 24, width: 9, color: "var(--edge-color)", cls: "wave-tail" },
+						{ length: 12, width: 3, color: "var(--edge-color)", cls: "wave-body" },
 						{ length: 4, width: 2.2, color: "white", cls: "wave-tip" }
 					].map(({ length, width, color, cls }) => (
 						<path
