@@ -1,0 +1,58 @@
+.music-controls {
+	font:
+		500 13px/1.4 "Segoe UI",
+		sans-serif;
+	color: inherit;
+}
+.music-controls fieldset {
+	margin: 0 0 12px;
+	padding: 4px 12px 8px;
+	min-width: 0;
+	border: 1px solid currentColor;
+	border-color: color-mix(in srgb, currentColor 16%, transparent);
+	border-radius: 12px;
+}
+.music-controls legend {
+	font-size: 12px;
+	font-weight: 650;
+	padding: 0 5px;
+}
+.music-option {
+	min-height: 34px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.music-option > span {
+	flex: 1;
+}
+.music-option select {
+	max-width: 54%;
+	background: #25252c;
+	color: #fff;
+	border: 1px solid #ffffff2b;
+	border-radius: 7px;
+	padding: 4px 7px;
+	font: inherit;
+	font-size: 12px;
+}
+.music-option input {
+	accent-color: var(--accent, #a397cf);
+}
+.music-option input[type="range"] {
+	width: 31%;
+	margin: 0;
+}
+.music-option output {
+	width: 42px;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	font-size: 12px;
+}
+.music-option input[type="color"] {
+	width: 36px;
+	height: 23px;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+}

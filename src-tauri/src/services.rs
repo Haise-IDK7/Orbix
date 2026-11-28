@@ -860,7 +860,8 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                         let last = LAST_VIZ_EMIT_MS.load(Ordering::Relaxed);
                                         let notch_vis = NOTCH_IS_VISIBLE.load(Ordering::Relaxed);
 
-                                        if notch_vis && (now - last >= 33) {
+                                        let music_room = crate::music::ROOM_OPEN.load(Ordering::Relaxed);
+                                        if (notch_vis || music_room) && (now - last >= 33) {
                                             LAST_VIZ_EMIT_MS.store(now, Ordering::Relaxed);
                                             // Run FFT on the windowed buffer
                                             for (i, &sample) in fft_buffer.iter().enumerate() {

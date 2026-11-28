@@ -95,6 +95,9 @@ pub fn show(app: &AppHandle, preview: bool) -> Result<(), String> {
     if SHOWING.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
+    if let Some(room) = app.get_webview_window("music") {
+        let _ = room.close();
+    }
     PREVIEW.store(preview, Ordering::SeqCst);
     WAS_FOREGROUND.store(false, Ordering::SeqCst);
     if let Some(input) = last_input_tick() {

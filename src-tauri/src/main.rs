@@ -8,6 +8,7 @@ mod glass;
 mod lockscreen;
 mod lyrics;
 mod memory;
+mod music;
 mod package_icon;
 mod perf;
 mod power;
@@ -248,6 +249,7 @@ fn main() {
             spotify::spotify_disconnect,
             spotify::spotify_track_state,
             spotify::spotify_set_liked,
+            music::open_music_room,
             lockscreen::show_lock_screen,
             lockscreen::dismiss_lock_screen,
             lockscreen::lock_curtain_skipped,

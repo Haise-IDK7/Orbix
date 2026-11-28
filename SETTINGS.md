@@ -256,3 +256,32 @@ with open(path, 'w') as f: json.dump(settings, f)
 - Changing `bloom-scale` triggers AppBar re-registration to adjust reserved screen space.
 - Settings → General → Reset to Defaults removes every `bloom-` key from `settings.json` and `localStorage` (except the `bloom-first-run` / `bloom-app-version` lifecycle sentinels), then restarts Orbix. Pinned apps (`pinned_apps.json`) and uploaded icons (`custom_icons/`) are preserved.
 - Theme changes (`bloom-theme-*`) are applied by reading all theme values from `localStorage` and calling `applyTheme()` — the theme system depends on all five theme keys being in sync.
+
+### Full-screen Music Mode
+
+Open **Music** in Settings or the expand button in either notch player. Escape closes the music window.
+
+| Key | Default | Values |
+| --- | --- | --- |
+| `bloom-room-scene` | `focus` | `focus`, `cinema`, `constellation`, `reading`, `karaoke` |
+| `bloom-room-font` | `modern` | `modern` (Inter), `editorial` (Playfair Display), `condensed` (Oswald) |
+| `bloom-room-size` | `100` | Lyric size from 70 to 150 percent |
+| `bloom-room-blur` | `18` | Album backdrop blur from 0 to 48 pixels |
+| `bloom-room-motion` | `liquid` | `liquid`, `aurora`, `still`, `drift`, `breathe` |
+| `bloom-room-edge` | `true` | Album-colored perimeter and notch outline |
+
+Word Focus places the sung word between the preceding and upcoming words. Constellation lights a star for each sung word. Both use word timestamps when available and estimate timing within line-only lyrics. The room's Customize button changes the same settings in place.
+
+| Key | Default | Values |
+| --- | --- | --- |
+| `bloom-room-lap` | `6` | Seconds per trip around the screen and notch, 2–16 |
+| `bloom-room-glow` | `85` | Wave intensity, 10–100% |
+| `bloom-room-beat` | `true` | Modulate glow with playback bass |
+| `bloom-room-tint` | `album` | Lyric highlight from `album`, `white`, or `custom` |
+| `bloom-room-color` | `#a9c2ff` | Custom lyric highlight in hex |
+| `bloom-room-clock` | `serif` | `serif`, `classic`, `rounded`, `light`, `mono`, `modern`, `tall`, `hidden` |
+| `bloom-room-clockSize` | `100` | Clock size, 65–145% |
+| `bloom-room-glass` | `frosted` | Player finish, `frosted`, `liquid`, or `dark` |
+| `bloom-room-opacity` | `65` | Player card opacity, 0–100% |
+| `bloom-room-playerSize` | `100` | Player size, 75–135% |
+| `bloom-room-record` | `false` | Display album art as a rotating record during playback |

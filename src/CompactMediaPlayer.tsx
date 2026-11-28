@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
 import { MicVocal } from "lucide-react";
+import { MusicRoomButton } from "./components/music/MusicRoomButton";
 import { LikeButton } from "./components/spotify/LikeButton";
 import type { LikeStatus } from "./components/spotify/useSpotifyLike";
 import { Visualizer } from "./App";
@@ -245,6 +246,7 @@ export function CompactMediaPlayer({
 					<Visualizer isPlaying={isPlaying} bars={5} height={16} />
 				</div>
 				{like && <LikeButton liked={like.liked} onToggle={like.toggle} status={like.status} hint={like.hint} />}
+				<MusicRoomButton />
 				{translateButton}
 				<button
 					type="button"

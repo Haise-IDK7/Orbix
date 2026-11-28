@@ -1,0 +1,9 @@
+{
+  "identifier": "music-close",
+  "windows": [
+    "music"
+  ],
+  "permissions": [
+    "core:window:allow-close"
+  ]
+}
