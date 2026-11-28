@@ -46,7 +46,7 @@ function StarMap({
 					initial={{ opacity: 0, scale: 0.95 }}
 					animate={{ opacity: 1, scale: 1 }}
 					exit={{ opacity: 0, scale: 1.05, filter: reduced ? "none" : "blur(4px)" }}
-					transition={{ duration: reduced ? 0 : 0.6 }}
+					transition={{ duration: reduced ? 0 : 0.24 }}
 					data-playing={playing}
 				>
 					<div className="star-drift">
@@ -100,7 +100,7 @@ function StarMap({
 										initial={{ opacity: 0, scale: 0.3 }}
 										animate={{ opacity: now ? 1 : 0.7, scale: now ? 1 : 0.28 }}
 										transition={
-											reduced ? { duration: 0 } : { type: "spring", stiffness: 140, damping: 21 }
+											reduced ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 25 }
 										}
 									>
 										<i className="star-spark" />
@@ -119,7 +119,7 @@ function StarMap({
 											transition={
 												reduced
 													? { duration: 0 }
-													: { type: "spring", stiffness: 130, damping: 22, mass: 0.8 }
+													: { type: "spring", stiffness: 260, damping: 25, mass: 0.5 }
 											}
 										>
 											{word.text}
@@ -217,7 +217,8 @@ function Karaoke({
 					(clock.duration_ms || w.timeMs + 2000);
 				const fill = Math.max(0, Math.min(1, (time - w.timeMs) / Math.max(1, end - w.timeMs)));
 				spans[i]?.style.setProperty("--fill", fill * 100 + "%");
-				spans[i]?.setAttribute("data-active", String(time >= w.timeMs && time < end));
+				const active = String(time >= w.timeMs && time < end);
+                if (spans[i]?.dataset.active !== active) spans[i]?.setAttribute("data-active", active);
 			});
 			if (clock.is_playing) frame = requestAnimationFrame(tick);
 		};
@@ -234,13 +235,13 @@ function Karaoke({
 	]);
 	return (
 		<div className="karaoke-stage">
-			<AnimatePresence initial={false} mode="popLayout">
+			<AnimatePresence initial={false} mode="sync">
 				<motion.div
 					key={index}
 					className="karaoke-current"
-					initial={{ opacity: 0, y: 22, scale: 0.97, filter: reduced ? "none" : "blur(5px)" }}
-					animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-					exit={{ opacity: 0, y: -32, scale: 0.93, filter: reduced ? "none" : "blur(5px)" }}
+					initial={{ opacity: 0, y: reduced ? 0 : 55, scale: 0.97 }}
+					animate={{ opacity: 1, y: 0, scale: 1 }}
+					exit={{ opacity: 0, y: reduced ? 0 : -55, scale: 0.97 }}
 					transition={{ duration: reduced ? 0 : 0.32, ease: [0.2, 0.65, 0.25, 1] }}
 				>
 					<div ref={box} className="room-karaoke" aria-label={lines[index]?.text}>

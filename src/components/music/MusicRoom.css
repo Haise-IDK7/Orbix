@@ -325,7 +325,7 @@ select:focus-visible,
 .star-drift {
 	position: absolute;
 	inset: 0;
-	animation: stellar-drift 18s ease-in-out infinite alternate;
+	animation: stellar-drift 9s ease-in-out infinite alternate;
 	transform-origin: 50% 50%;
 }
 .star-map[data-playing="false"] .star-drift {
@@ -441,6 +441,8 @@ select:focus-visible,
 	z-index: 2;
 }
 .karaoke-stage {
+	display: grid;
+	align-items: center;
 	width: 100%;
 	max-height: 100%;
 	overflow: auto;
@@ -449,6 +451,8 @@ select:focus-visible,
 	scrollbar-width: thin;
 }
 .karaoke-current {
+	grid-area: 1 / 1;
+	will-change: transform, opacity;
 	position: relative;
 }
 .room-karaoke {
@@ -619,12 +623,13 @@ select:focus-visible,
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
-	filter: blur(var(--blur)) saturate(1.25);
+	filter: blur(var(--blur)) saturate(1.35);
+	will-change: transform;
 	transform: scale(1.08);
 }
 .motion-liquid .ambient-cover,
 .motion-aurora .ambient-cover {
-	animation: cover-flow 22s ease-in-out infinite alternate;
+	animation: cover-flow 12s ease-in-out infinite alternate;
 }
 .motion-drift .ambient-cover {
 	animation: cover-flow 30s ease-in-out infinite alternate;

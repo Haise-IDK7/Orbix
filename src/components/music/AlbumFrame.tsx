@@ -38,31 +38,25 @@ export function AlbumFrame({ lit, scale, lap }: { lit: boolean; scale: number; l
 		if (!svg || !lit) return;
 		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 		const paths = svg.querySelectorAll<SVGPathElement>(".edge-run");
-		const root = svg.closest("main")!;
-		let id = 0,
-			phase = 0,
-			last = performance.now(),
-			time = 0;
-		const tick = (now: number) => {
-			const dt = Math.min(64, now - last);
-			last = now;
-			time += dt / 1000;
-			const pulse = Number(getComputedStyle(root).getPropertyValue("--pulse")) || 0;
-			if (!reduced.matches) phase = (phase + (dt / (lap * 10)) * (1 + pulse * 0.18)) % 100;
-			const stretch = reduced.matches ? 1 : 1 + Math.sin(time * 0.8) * 0.22 + pulse * 0.35;
-			paths.forEach((path, i) => {
-				const length = [42, 30, 18, 7][i] * stretch;
-				path.style.strokeDasharray = length + " " + (100 - length);
-				path.style.strokeDashoffset = String(length - phase);
-			});
-			svg.style.setProperty(
-				"--edge-breath",
-				String(reduced.matches ? 1 : 0.87 + 0.13 * Math.sin(time * 1.2))
-			);
-			id = requestAnimationFrame(tick);
-		};
-		id = requestAnimationFrame(tick);
-		return () => cancelAnimationFrame(id);
+
+        // Native animations keep the perimeter moving independently of lyric renders.
+        const animations = Array.from(paths, (path, i) => {
+            const length = [42, 30, 18, 7][i];
+            path.style.strokeDasharray = length + " " + (100 - length);
+            return path.animate(
+                [{strokeDashoffset: String(length)}, {strokeDashoffset: String(length - 100)}],
+                {duration: Math.max(2, lap) * 1000, iterations: Infinity, easing: "linear"}
+            );
+        });
+        const update = () => animations.forEach(animation => {
+            animation.playbackRate = reduced.matches ? .25 : 1;
+        });
+        update();
+        reduced.addEventListener("change", update);
+        return () => {
+            animations.forEach(animation => animation.cancel());
+            reduced.removeEventListener("change", update);
+        };
 	}, [lit, lap]);
 	const [viewport, setViewport] = useState(() => [innerWidth, innerHeight]);
 	useEffect(() => {
