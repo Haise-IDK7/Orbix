@@ -54,6 +54,10 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 					condensed: "Oswald"
 				})}
 				{range("size", "Lyric size", 70, 150, 5, "%")}
+				{p.scene === "karaoke" && <>
+					{toggle("translation", "Show translation")}
+					{p.translation && select("language", "Translation language", { es: "Spanish", en: "English", fr: "French", pt: "Portuguese", de: "German" })}
+				</>}
 				{select("tint", "Highlight color", {
 					album: "From album cover",
 					white: "Ivory",
@@ -79,9 +83,11 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 			</fieldset>
 			<fieldset>
 				<legend>Edge light</legend>
-				{toggle("edge", "Album-colored edge")}
+				{toggle("edge", "Perimeter light")}
 				{p.edge && (
 					<>
+						{select("edgeTint", "Edge color", { white: "Bright white", album: "From album cover", custom: "Custom" })}
+						{p.edgeTint === "custom" && <label className="music-option"><span>Custom edge color</span><input type="color" value={p.edgeColor} onChange={e => p.set("edgeColor", e.target.value)} /></label>}
 						{range("lap", "Wave travel time", 2, 16, 1, " s")}
 						{range("glow", "Glow intensity", 10, 100, 5, "%")}
 						{toggle("beat", "React to bass")}
