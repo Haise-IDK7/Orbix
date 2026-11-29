@@ -4204,6 +4204,13 @@ pub fn watch_webview_processes(app: &AppHandle) {
                     if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
                         || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
                     {
+                        if !SHUTTING_DOWN.load(Ordering::Relaxed) {
+                            crate::diagnostics::record(if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
+                                "WebView2 browser exited"
+                            } else {
+                                "WebView2 renderer exited"
+                            });
+                        }
                         recover_from_webview_failure(&handle);
                     }
                     Ok(())
