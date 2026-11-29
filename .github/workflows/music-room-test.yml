@@ -28,6 +28,19 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
+      - name: Measure constellation and edge motion in Edge
+        shell: pwsh
+        run: |
+          $env:EDGE_PATH = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          $server = Start-Process bun -ArgumentList "run","dev" -PassThru
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              try { Invoke-WebRequest http://127.0.0.1:1420 -UseBasicParsing | Out-Null; break } catch { Start-Sleep -Seconds 1 }
+            }
+            node scripts/music-preview/measure.mjs
+            if ($LASTEXITCODE -ne 0) { throw "Motion preview failed" }
+          } finally { taskkill /PID $server.Id /T /F }
+
       - name: Build installer
         run: bunx @tauri-apps/cli build --config src-tauri/tauri.preview.conf.json
 

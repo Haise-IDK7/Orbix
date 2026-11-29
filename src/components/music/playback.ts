@@ -20,13 +20,16 @@ export function playbackPosition(clock: Playback) {
 export function useWordIndex(words: LyricLine[], clock: Playback) {
 	const [index, setIndex] = useState(-1);
 	useLayoutEffect(() => {
-		let frame = 0;
+		let timer = 0;
 		const tick = () => {
-			setIndex(findActiveLine(words, playbackPosition(clock)));
-			if (clock.is_playing) frame = requestAnimationFrame(tick);
+			const time = playbackPosition(clock);
+			const active = findActiveLine(words, time);
+			setIndex(active);
+			const next = words[active + 1];
+			if (clock.is_playing && next) timer = window.setTimeout(tick, Math.max(1, next.timeMs - time));
 		};
 		tick();
-		return () => cancelAnimationFrame(frame);
+		return () => clearTimeout(timer);
 	}, [words, clock.position_ms, clock.position_updated_at, clock.duration_ms, clock.is_playing]);
 	return index;
 }

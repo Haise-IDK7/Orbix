@@ -89,6 +89,18 @@ export function AlbumFrame({ lit, scale, lap }: { lit: boolean; scale: number; l
 			{lit && (
 				<g fill="none" strokeLinecap="round" className="edge-waves">
 					<path d={perimeter} stroke="var(--edge-color)" strokeWidth="1.2" opacity=".32" />
+                    <defs>
+                        <radialGradient id="edge-crest">
+                            <stop stopColor="white" stopOpacity=".88" />
+                            <stop offset=".20" stopColor="var(--edge-color)" stopOpacity=".74" />
+                            <stop offset=".57" stopColor="var(--edge-color)" stopOpacity=".26" />
+                            <stop offset="1" stopColor="var(--edge-color)" stopOpacity="0" />
+                        </radialGradient>
+                    </defs>
+                    <g className="edge-crest">
+                        <animateMotion path={perimeter} dur={lap+"s"} repeatCount="indefinite" rotate="auto" />
+                        <ellipse rx={Math.min(w,h)*.31} ry="21" fill="url(#edge-crest)" />
+                    </g>
 					{/* All passes share a moving leading edge; progressively shorter dashes
 					 * build the colored wake, bright crest and fine white tip. */}
 					{[

@@ -1,0 +1,71 @@
+// Run against the PR's Vite server in an isolated Edge profile.
+import { spawn } from "node:child_process";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+const browser = spawn(
+	process.env.EDGE_PATH,
+	[
+		"--headless=new",
+		"--no-first-run",
+		"--remote-debugging-port=9223",
+		"--user-data-dir=" + (await mkdtemp(join(tmpdir(), "orbix-edge-"))),
+		"http://127.0.0.1:1420/scripts/music-preview/"
+	],
+	{ stdio: "ignore" }
+);
+let socket;
+try {
+	let target;
+	for (let attempt = 0; attempt < 60 && !target; attempt++) {
+		await delay(500);
+		const pages = await fetch("http://127.0.0.1:9223/json/list")
+			.then((r) => r.json())
+			.catch(() => []);
+		target = pages.find((p) => p.type === "page" && p.url.includes("music-preview"));
+	}
+	if (!target) throw Error("Edge scene unavailable");
+	socket = new WebSocket(target.webSocketDebuggerUrl);
+	await new Promise((resolve, reject) => {
+		socket.onopen = resolve;
+		socket.onerror = reject;
+	});
+	const result = new Promise((resolve, reject) => {
+		socket.onmessage = ({ data }) => {
+			const msg = JSON.parse(data);
+			if (msg.id !== 1) return;
+			if (msg.result?.exceptionDetails || msg.error) reject(Error(JSON.stringify(msg)));
+			else resolve(msg.result.result.value);
+		};
+	});
+	socket.send(
+		JSON.stringify({
+			id: 1,
+			method: "Runtime.evaluate",
+			params: {
+				awaitPromise: true,
+				returnByValue: true,
+				expression: `(async()=>{
+        for(let i=0; i<100 && !document.querySelector(".star-canvas"); i++) await new Promise(r=>setTimeout(r,100));
+        const canvas=document.querySelector(".star-canvas"), crest=document.querySelector(".edge-crest");
+        const start=crest.getCTM(), first=canvas.getAttribute("aria-label");
+        const times=[], original=CanvasRenderingContext2D.prototype.clearRect;
+        CanvasRenderingContext2D.prototype.clearRect=function(...args){if(this.canvas===canvas) times.push(performance.now());return original.apply(this,args);};
+        await new Promise(r=>setTimeout(r,5100));
+        const end=crest.getCTM();
+        const intervals=times.slice(1).map((t,i)=>t-times[i]).filter(t=>t>5).sort((a,b)=>a-b);
+        return {draws:times.length, medianMs:intervals[Math.floor(intervals.length/2)],p95Ms:intervals[Math.floor(intervals.length*.95)], travel:Math.hypot(end.e-start.e,end.f-start.f),advanced:first!==canvas.getAttribute("aria-label")};
+    })()`
+			}
+		})
+	);
+	const stats = await result;
+	console.log("Music preview sample", JSON.stringify(stats));
+	if (!stats.advanced || stats.travel < 5 || stats.draws < 10)
+		throw Error("Scene stopped advancing");
+} finally {
+	socket?.close();
+	browser.kill();
+}

@@ -1,139 +1,10 @@
-import { useMemo, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useMemo, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { LyricLine } from "../lyrics/lrc";
 import { wordScore, type SungWord } from "./wordScore";
 import { playbackPosition, useWordIndex, type Playback } from "./playback";
 
-const stars = [
-	[48, 43],
-	[31, 24],
-	[17, 55],
-	[37, 73],
-	[54, 19],
-	[72, 33],
-	[61, 64],
-	[82, 69],
-	[85, 23],
-	[28, 47],
-	[50, 80],
-	[69, 50]
-];
-function position(slot: number, page: number) {
-	const [x, y] = stars[slot];
-	return { x: page % 2 ? 100 - x : x, y: page % 3 === 2 ? 100 - y : y };
-}
-
-function StarMap({
-	words,
-	active,
-	playing
-}: {
-	words: SungWord[];
-	active: number;
-	playing: boolean;
-}) {
-	const reduced = useReducedMotion();
-	const runStart = words[active].runStart;
-	const page = Math.floor((active - runStart) / stars.length);
-	const start = runStart + page * stars.length;
-	const visible = words.slice(start, active + 1);
-	return (
-		<div className="star-stage" aria-label={words[active].text} role="img">
-			<AnimatePresence initial={false}>
-				<motion.div
-					className="star-map"
-					key={start}
-					initial={{ opacity: 0, scale: 0.95 }}
-					animate={{ opacity: 1, scale: 1 }}
-					exit={{ opacity: 0, scale: 1.05, filter: reduced ? "none" : "blur(4px)" }}
-					transition={{ duration: reduced ? 0 : 0.24 }}
-					data-playing={playing}
-				>
-					<div className="star-drift">
-						<svg
-							className="star-links"
-							viewBox="0 0 100 100"
-							preserveAspectRatio="none"
-							aria-hidden="true"
-						>
-							{visible.flatMap((word, i) => {
-								if (i === 0) return [];
-								const target = position(i, page);
-								return (i >= 3 && i % 2 === 1 ? [i - 1, i - 3] : [i - 1]).map((from) => {
-									const p = position(from, page);
-									const bend = from === i - 1 ? 0.018 : -0.025;
-									const cx = (p.x + target.x) / 2 - (target.y - p.y) * bend;
-									const cy = (p.y + target.y) / 2 + (target.x - p.x) * bend;
-									const interval = (words[start+i+1]?.timeMs ?? word.timeMs+500) - word.timeMs;
-									const arriving = start + i === active && !reduced;
-									return (
-										<motion.path
-											key={start + i + "-" + from}
-											d={`M ${p.x} ${p.y} Q ${cx} ${cy} ${target.x} ${target.y}`}
-											fill="none"
-											initial={{pathLength: arriving ? 0 : 1, opacity: arriving ? 0 : .42}}
-											animate={{pathLength: 1, opacity: i === visible.length - 1 ? .85 : .42}}
-											transition={{duration: reduced ? 0 : Math.min(.32, Math.max(.07, interval / 1900)), ease: [0.22, 0.62, 0.32, 1]}}
-										/>
-									);
-								});
-							})}
-						</svg>
-						{visible.map((word, i) => {
-							const { x, y } = position(i, page),
-								now = start + i === active;
-							return (
-								<div
-									key={start + i}
-									className={"star-node" + (now ? " current" : "")}
-									aria-hidden="true"
-									style={
-										{
-											left: x + "%",
-											top: y + "%",
-											"--label-room": Math.min(48, 2 * Math.min(x, 100 - x) - 3) + "cqw"
-										} as CSSProperties
-									}
-								>
-									<motion.div
-										className="star-orbit"
-										initial={{ opacity: 0, scale: 0.3 }}
-										animate={{ opacity: now ? 1 : 0.7, scale: now ? 1 : 0.28 }}
-										transition={
-											reduced ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 25 }
-										}
-									>
-										<i className="star-spark" />
-										<i className="star-ring" />
-									</motion.div>
-									<div className="star-label-anchor">
-										<motion.span
-											className="star-label"
-											initial={{ opacity: 0, y: 16, scale: 0.65, filter: "blur(5px)" }}
-											animate={{
-												opacity: now ? 1 : 0.7,
-												y: now ? 24 : 8,
-												scale: now ? 1 : 0.34,
-												filter: "blur(0px)"
-											}}
-											transition={
-												reduced
-													? { duration: 0 }
-													: { type: "spring", stiffness: 260, damping: 25, mass: 0.5 }
-											}
-										>
-											{word.text}
-										</motion.span>
-									</div>
-								</div>
-							);
-						})}
-					</div>
-				</motion.div>
-			</AnimatePresence>
-		</div>
-	);
-}
+import { StarCanvas } from "./StarCanvas";
 
 function FocusWords({ words, active }: { words: SungWord[]; active: number }) {
 	const reduced = useReducedMotion();
@@ -276,6 +147,6 @@ export function WordScene({ scene, lines, index, media, translated }: Props) {
 		);
 	if (!words[active] || words[active].line !== index) return null;
 	if (scene === "constellation")
-		return <StarMap words={words} active={active} playing={media.is_playing} />;
+		return <StarCanvas words={words} active={active} playing={media.is_playing} />;
 	return <FocusWords words={words} active={active} />;
 }
