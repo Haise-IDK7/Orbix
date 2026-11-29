@@ -32,7 +32,7 @@ jobs:
         shell: pwsh
         run: |
           $env:EDGE_PATH = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
-          $server = Start-Process bun -ArgumentList "run","dev" -PassThru
+          $server = Start-Process bun -ArgumentList "run","dev","--host","127.0.0.1" -PassThru
           try {
             for ($i = 0; $i -lt 60; $i++) {
               try { Invoke-WebRequest http://127.0.0.1:1420 -UseBasicParsing | Out-Null; break } catch { Start-Sleep -Seconds 1 }
