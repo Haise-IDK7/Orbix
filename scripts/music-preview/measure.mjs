@@ -32,22 +32,24 @@ try {
 		socket.onopen = resolve;
 		socket.onerror = reject;
 	});
-	const result = new Promise((resolve, reject) => {
-		socket.onmessage = ({ data }) => {
-			const msg = JSON.parse(data);
-			if (msg.id !== 1) return;
-			if (msg.result?.exceptionDetails || msg.error) reject(Error(JSON.stringify(msg)));
-			else resolve(msg.result.result.value);
-		};
-	});
-	socket.send(
-		JSON.stringify({
-			id: 1,
-			method: "Runtime.evaluate",
-			params: {
-				awaitPromise: true,
-				returnByValue: true,
-				expression: `(async()=>{
+	let stats;
+	for (let attempt = 0; attempt < 4; attempt++) {
+		const result = new Promise((resolve, reject) => {
+			socket.onmessage = ({ data }) => {
+				const msg = JSON.parse(data);
+				if (msg.id !== 1) return;
+				if (msg.result?.exceptionDetails || msg.error) reject(Error(JSON.stringify(msg)));
+				else resolve(msg.result.result.value);
+			};
+		});
+		socket.send(
+			JSON.stringify({
+				id: 1,
+				method: "Runtime.evaluate",
+				params: {
+					awaitPromise: true,
+					returnByValue: true,
+					expression: `(async()=>{
         for(let i=0; i<100 && !document.querySelector(".star-canvas"); i++) await new Promise(r=>setTimeout(r,100));
         const canvas=document.querySelector(".star-canvas"), crest=document.querySelector(".edge-crest");
         const start=crest.getCTM(), first=canvas.getAttribute("aria-label");
@@ -58,10 +60,17 @@ try {
         const intervals=times.slice(1).map((t,i)=>t-times[i]).filter(t=>t>5).sort((a,b)=>a-b);
         return {draws:times.length, medianMs:intervals[Math.floor(intervals.length/2)],p95Ms:intervals[Math.floor(intervals.length*.95)], travel:Math.hypot(end.e-start.e,end.f-start.f),advanced:first!==canvas.getAttribute("aria-label")};
     })()`
-			}
-		})
-	);
-	const stats = await result;
+				}
+			})
+		);
+		try {
+			stats = await result;
+			break;
+		} catch (error) {
+			if (!String(error).includes("Execution context was destroyed") || attempt === 3) throw error;
+			await delay(750);
+		}
+	}
 	console.log("Music preview sample", JSON.stringify(stats));
 	if (!stats.advanced || stats.travel < 5 || stats.draws < 10)
 		throw Error("Scene stopped advancing");
