@@ -52,13 +52,13 @@ try {
 					expression: `(async()=>{
         for(let i=0; i<100 && !document.querySelector(".star-canvas"); i++) await new Promise(r=>setTimeout(r,100));
         const canvas=document.querySelector(".star-canvas"), crest=document.querySelector(".edge-crest");
-        const start=crest.getCTM(), first=canvas.getAttribute("aria-label");
+        const start=crest.getBoundingClientRect(), first=canvas.getAttribute("aria-label");
         const times=[], original=CanvasRenderingContext2D.prototype.clearRect;
         CanvasRenderingContext2D.prototype.clearRect=function(...args){if(this.canvas===canvas) times.push(performance.now());return original.apply(this,args);};
         await new Promise(r=>setTimeout(r,5100));
-        const end=crest.getCTM();
+        const end=crest.getBoundingClientRect();
         const intervals=times.slice(1).map((t,i)=>t-times[i]).filter(t=>t>5).sort((a,b)=>a-b);
-        return {draws:times.length, medianMs:intervals[Math.floor(intervals.length/2)],p95Ms:intervals[Math.floor(intervals.length*.95)], travel:Math.hypot(end.e-start.e,end.f-start.f),advanced:first!==canvas.getAttribute("aria-label")};
+        return {draws:times.length, medianMs:intervals[Math.floor(intervals.length/2)],p95Ms:intervals[Math.floor(intervals.length*.95)], travel:Math.hypot(end.x-start.x,end.y-start.y),advanced:first!==canvas.getAttribute("aria-label")};
     })()`
 				}
 			})
