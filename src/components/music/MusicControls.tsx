@@ -56,7 +56,7 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 				{range("size", "Lyric size", 70, 150, 5, "%")}
 				{select("tint", "Highlight color", {
 					album: "From album cover",
-					white: "Ivory",
+					white: "White",
 					custom: "Custom"
 				})}
 				{p.tint === "custom" && (
@@ -65,6 +65,24 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 						<input type="color" value={p.color} onChange={(e) => p.set("color", e.target.value)} />
 					</label>
 				)}
+			</fieldset>
+			<fieldset>
+				<legend>Timing and translation</legend>
+				{range("offset", "Lyrics timing", -3000, 3000, 100, " ms")}
+				<p className="music-help">
+					Positive values bring lyrics forward. Word timing is estimated when only line timing is
+					available.
+				</p>
+				{toggle("translate", "Karaoke translation")}
+				{p.translate &&
+					select("language", "Translate to", {
+						es: "Spanish",
+						en: "English",
+						pt: "Portuguese",
+						fr: "French",
+						de: "German",
+						it: "Italian"
+					})}
 			</fieldset>
 			<fieldset>
 				<legend>Artwork</legend>
@@ -79,9 +97,24 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 			</fieldset>
 			<fieldset>
 				<legend>Edge light</legend>
-				{toggle("edge", "Album-colored edge")}
+				{toggle("edge", "Perimeter light")}
 				{p.edge && (
 					<>
+						{select("edgeTint", "Edge color", {
+							white: "Bright white",
+							album: "From album cover",
+							custom: "Custom"
+						})}
+						{p.edgeTint === "custom" && (
+							<label className="music-option">
+								<span>Custom edge color</span>
+								<input
+									type="color"
+									value={p.edgeColor}
+									onChange={(e) => p.set("edgeColor", e.target.value)}
+								/>
+							</label>
+						)}
 						{range("lap", "Wave travel time", 2, 16, 1, " s")}
 						{range("glow", "Glow intensity", 10, 100, 5, "%")}
 						{toggle("beat", "React to bass")}

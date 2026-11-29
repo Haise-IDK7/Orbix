@@ -1,26 +1,20 @@
-import { StrictMode, useEffect, useState, useRef, type CSSProperties } from "react";
+import { StrictMode, useEffect, useState, useRef, useMemo, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import {
-	ChevronDown,
-	Disc3,
-	Music2,
-	Pause,
-	Play,
-	SkipBack,
-	SkipForward,
-	SlidersHorizontal,
-	X
-} from "lucide-react";
+import { Settings, Disc3, Music2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { useLyrics, useActiveLyricIndex } from "./hooks/useLyrics";
 import { useStoredSetting } from "./hooks/useStoredSetting";
+import { AmbientBackdrop } from "./components/music/AmbientBackdrop";
+import { SeekBar } from "./components/music/SeekBar";
+import { useMusicPulse } from "./components/music/useMusicPulse";
+import { useLyricsTranslation } from "./components/lyrics/useLyricsTranslation";
 import { AlbumFrame, sampleCover } from "./components/music/AlbumFrame";
 import { WordScene } from "./components/music/WordScene";
 import { MusicControls } from "./components/music/MusicControls";
 import { Reading } from "./components/music/LyricScenes";
-import { clockFaces, faces, scenes, useMusicPreferences } from "./components/music/preferences";
+import { clockFaces, faces, useMusicPreferences } from "./components/music/preferences";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/oswald";
 import "@fontsource-variable/playfair-display";
@@ -100,8 +94,10 @@ const control = (cmd: string) => invoke(cmd).catch(console.error);
 function MusicRoom() {
 	const p = useMusicPreferences();
 	const panel = useRef<HTMLDialogElement>(null);
+	const root = useRef<HTMLElement>(null);
 	const [scale] = useStoredSetting("bloom-notch-scale", localStorage.getItem("bloom-scale") || "1");
 	const media = useMedia();
+	useMusicPulse(root, p.beat && !!media?.is_playing);
 	const art = media?.artwork?.[0];
 	const [palette, setPalette] = useState<{ art: string; colors: string[] }>();
 	const [broken, setBroken] = useState("");
@@ -114,10 +110,37 @@ function MusicRoom() {
 		media?.duration_ms ?? 0
 	);
 	const index = useActiveLyricIndex(lyrics.lines, {
-		positionMs: media?.position_ms ?? 0,
+		positionMs: (media?.position_ms ?? 0) + p.offset,
 		updatedAt: media?.position_updated_at ?? 0,
 		isPlaying: !!media?.is_playing
 	});
+	const sourceLines = useMemo(
+		() =>
+			lyrics.status === "synced"
+				? lyrics.lines.map((l) => l.text)
+				: lyrics.status === "plain"
+					? lyrics.plainText.split(/\r?\n/)
+					: [],
+		[lyrics]
+	);
+	const [onDevice] = useStoredSetting("bloom-translate-on-device", "false");
+	const translation = useLyricsTranslation(
+		sourceLines,
+		p.translate && p.scene === "karaoke",
+		p.language,
+		onDevice === "true"
+	);
+	const translated = p.translate && translation.status === "ready" ? translation.lines : undefined;
+	const translationMessage =
+		!p.translate || p.scene !== "karaoke"
+			? ""
+			: translation.status === "loading"
+				? "Translating…"
+				: translation.status === "error"
+					? "Translation unavailable. Turn it off and on to retry."
+					: translation.status === "same"
+						? "Already in the selected language."
+						: "";
 	const line = lyrics.lines[index];
 	const [trackKey, artist] = [media?.title || "", media?.artist || ""];
 	useEffect(() => {
@@ -144,12 +167,14 @@ function MusicRoom() {
 		<div className="room-byline">
 			<strong>{trackKey || "Orbix Music"}</strong>
 			{artist && <span>{artist}</span>}
+			{media && <SeekBar key={trackKey + "\u001f" + artist} media={media} />}
 		</div>
 	);
 	const reading = p.scene === "reading";
 	const size = Math.max(0.65, Math.min(2, Number(scale) || 1));
 	return (
 		<main
+			ref={root}
 			className={`music-room scene-${p.scene} motion-${p.motion}`}
 			data-playing={!!media?.is_playing}
 			data-clock={p.clock}
@@ -157,6 +182,8 @@ function MusicRoom() {
 			data-record={p.record}
 			style={
 				{
+					"--edge-color":
+						p.edgeTint === "album" ? "var(--a)" : p.edgeTint === "custom" ? p.edgeColor : "#ffffff",
 					"--a": colors?.[0] || "#b9abe1",
 					"--b": colors?.[1] || "#91b3cb",
 					"--blur": p.blur + "px",
@@ -178,42 +205,18 @@ function MusicRoom() {
 				} as CSSProperties
 			}
 		>
-			<div className="room-backdrop" aria-hidden="true">
-				{image && <img key={image} src={image} alt="" />}
-				{p.motion === "liquid" && image && (
-					<div className="liquid-overlay">
-						<img src={image} alt="" />
-					</div>
-				)}
-				{(p.motion === "aurora" || p.motion === "liquid") && <div className="album-ribbons" />}
-			</div>
+			<AmbientBackdrop image={image} mode={p.motion} />
 			<div className="room-shade" />
-			<AlbumFrame lit={p.edge} scale={size} beat={p.beat && !!media?.is_playing} />
+			<AlbumFrame lit={p.edge} scale={size} lap={p.lap} />
 			<Clock />
 			<nav className="room-tools" aria-label="Music Mode">
-				<label className="room-select">
-					<select
-						aria-label="Lyric style"
-						value={p.scene}
-						onChange={(e) => p.set("scene", e.target.value)}
-					>
-						{Object.entries(scenes).map(([id, label]) => (
-							<option key={id} value={id}>
-								{label}
-							</option>
-						))}
-					</select>
-					<ChevronDown size={13} />
-				</label>
 				<button
-					aria-label="Customize Music Mode"
-					title="Customize"
+					className="music-gear"
+					aria-label="Music settings"
+					title="Music settings"
 					onClick={() => panel.current?.showModal()}
 				>
-					<SlidersHorizontal size={16} />
-				</button>
-				<button aria-label="Close Music Mode" title="Close (Esc)" onClick={close}>
-					<X size={18} />
+					<Settings size={19} />
 				</button>
 			</nav>
 			<dialog
@@ -235,6 +238,9 @@ function MusicRoom() {
 					</button>
 				</header>
 				<MusicControls p={p} />
+				<button className="room-exit" onClick={close}>
+					Exit Music Mode
+				</button>
 			</dialog>
 			<div className="room-stage">
 				{reading && (
@@ -247,7 +253,12 @@ function MusicRoom() {
 					{lyrics.status === "plain" ? (
 						<div className="room-plain" tabIndex={0}>
 							<small>Unsynced lyrics</small>
-							{lyrics.plainText}
+							{lyrics.plainText.split(/\r?\n/).map((text, i) => (
+								<div key={i}>
+									{text}
+									{translated?.[i] && <div className="karaoke-translation">{translated[i]}</div>}
+								</div>
+							))}
 						</div>
 					) : lyrics.status !== "synced" ? (
 						<div role="status" className="room-status">
@@ -278,7 +289,19 @@ function MusicRoom() {
 							<div className="room-line">{line.text}</div>
 						</div>
 					) : (
-						<WordScene scene={p.scene} lines={lyrics.lines} index={index} media={media} />
+						<WordScene
+							key={p.scene}
+							scene={p.scene}
+							lines={lyrics.lines}
+							index={index}
+							media={{ ...media, position_ms: media.position_ms + p.offset }}
+							translated={translated}
+						/>
+					)}
+					{translationMessage && (
+						<div className="translation-status" role="status">
+							{translationMessage}
+						</div>
 					)}
 				</section>
 			</div>

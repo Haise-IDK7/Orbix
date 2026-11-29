@@ -259,7 +259,7 @@ with open(path, 'w') as f: json.dump(settings, f)
 
 ### Full-screen Music Mode
 
-Open **Music** in Settings or the expand button in either notch player. Escape closes the music window.
+Open **Music** in Settings or the expand button in either notch player. Escape closes customization first, then the music window. The gear button opens all music settings. The seek bar below the song metadata supports pointer and keyboard seeking when the media player allows it.
 
 | Key | Default | Values |
 | --- | --- | --- |
@@ -268,7 +268,7 @@ Open **Music** in Settings or the expand button in either notch player. Escape c
 | `bloom-room-size` | `100` | Lyric size from 70 to 150 percent |
 | `bloom-room-blur` | `18` | Album backdrop blur from 0 to 48 pixels |
 | `bloom-room-motion` | `liquid` | `liquid`, `aurora`, `still`, `drift`, `breathe` |
-| `bloom-room-edge` | `true` | Album-colored perimeter and notch outline |
+| `bloom-room-edge` | `true` | Perimeter and notch outline |
 
 Word Focus places the sung word between the preceding and upcoming words. Constellation lights a star for each sung word. Both use word timestamps when available and estimate timing within line-only lyrics. The room's Customize button changes the same settings in place.
 
@@ -277,7 +277,7 @@ Word Focus places the sung word between the preceding and upcoming words. Conste
 | `bloom-room-lap` | `6` | Seconds per trip around the screen and notch, 2–16 |
 | `bloom-room-glow` | `85` | Wave intensity, 10–100% |
 | `bloom-room-beat` | `true` | Modulate glow with playback bass |
-| `bloom-room-tint` | `album` | Lyric highlight from `album`, `white`, or `custom` |
+| `bloom-room-tint` | `white` | Lyric highlight from `album`, `white`, or `custom` |
 | `bloom-room-color` | `#a9c2ff` | Custom lyric highlight in hex |
 | `bloom-room-clock` | `serif` | `serif`, `classic`, `rounded`, `light`, `mono`, `modern`, `tall`, `hidden` |
 | `bloom-room-clockSize` | `100` | Clock size, 65–145% |
@@ -285,3 +285,12 @@ Word Focus places the sung word between the preceding and upcoming words. Conste
 | `bloom-room-opacity` | `65` | Player card opacity, 0–100% |
 | `bloom-room-playerSize` | `100` | Player size, 75–135% |
 | `bloom-room-record` | `false` | Display album art as a rotating record during playback |
+| `bloom-room-edgeTint` | `white` | Perimeter light color from `white`, `album`, or `custom` |
+| `bloom-room-edgeColor` | `#ffffff` | Custom perimeter color in hex |
+| `bloom-room-translate` | `false` | Show line translations in Karaoke using the existing translation provider |
+| `bloom-room-language` | `es` | Translation target, `es`, `en`, `pt`, `fr`, `de`, `it` |
+| `bloom-room-offset` | `0` | Lyric timing adjustment from -3000 to 3000 ms. Positive values show lyrics earlier. |
+
+Word Focus uses white bold sans-serif lettering with continuous word transitions.
+Karaoke uses a continuous timed word fill. Timing adjustments apply to every lyric view.
+The liquid and aurora backgrounds combine the album artwork with blue, violet, magenta and warm ambient light.
