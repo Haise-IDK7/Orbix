@@ -10,6 +10,10 @@ export const scenes = {
 	karaoke: "Karaoke"
 };
 export const faces = {
+	"space-grotesk": '"Space Grotesk Variable", sans-serif',
+	"unbounded": '"Unbounded Variable", sans-serif',
+	"sora": '"Sora Variable", sans-serif',
+	"outfit": '"Outfit Variable", sans-serif',
 	modern: '"Inter Variable", "Segoe UI", sans-serif',
 	editorial: '"Playfair Display Variable", Georgia, serif',
 	condensed: '"Oswald Variable", "Arial Narrow", sans-serif'

@@ -49,6 +49,10 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 				<legend>Lyrics</legend>
 				{select("scene", "Lyric style", scenes)}
 				{select("font", "Lyric typeface", {
+					"outfit": "Outfit",
+					"sora": "Sora",
+					"unbounded": "Unbounded",
+					"space-grotesk": "Space Grotesk",
 					modern: "Inter",
 					editorial: "Playfair Display",
 					condensed: "Oswald"

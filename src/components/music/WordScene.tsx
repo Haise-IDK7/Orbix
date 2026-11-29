@@ -61,7 +61,7 @@ function StarMap({
 								const target = position(i, page);
 								return (i >= 3 && i % 2 === 1 ? [i - 1, i - 3] : [i - 1]).map((from) => {
 									const p = position(from, page);
-									const bend = from === i - 1 ? 0.06 : -0.10;
+									const bend = from === i - 1 ? 0.018 : -0.025;
 									const cx = (p.x + target.x) / 2 - (target.y - p.y) * bend;
 									const cy = (p.y + target.y) / 2 + (target.x - p.x) * bend;
 									const interval = (words[start+i+1]?.timeMs ?? word.timeMs+500) - word.timeMs;
@@ -73,7 +73,7 @@ function StarMap({
 											fill="none"
 											initial={{pathLength: arriving ? 0 : 1, opacity: arriving ? 0 : .42}}
 											animate={{pathLength: 1, opacity: i === visible.length - 1 ? .85 : .42}}
-											transition={{duration: reduced ? 0 : Math.min(.65, Math.max(.09, interval / 1350)), ease: [0.22, 0.62, 0.32, 1]}}
+											transition={{duration: reduced ? 0 : Math.min(.32, Math.max(.07, interval / 1900)), ease: [0.22, 0.62, 0.32, 1]}}
 										/>
 									);
 								});
@@ -163,9 +163,10 @@ function FocusWords({ words, active }: { words: SungWord[]; active: number }) {
 								animate={{
 									opacity: role === 0 ? 1 : role < 0 ? 0.48 : 0.76,
 									y: role === 0 ? "0em" : role < 0 ? "-1.05em" : "1.12em",
-									x: role === 0 ? "0em" : role < 0 ? "-.22em" : ".25em",
+									x: role === 0 ? "0em" : role < 0 ? "-.38em" : ".44em",
+                                    rotate: reduced ? 0 : role * -3,
 									scale: role === 0 ? 1 : role < 0 ? 0.3 : 0.38,
-									filter: role < 0 && !reduced ? "blur(.9px)" : "blur(0px)"
+									filter: reduced || role === 0 ? "blur(0px)" : role > 0 ? "blur(2px)" : "blur(.6px)"
 								}}
 								exit={{
 									opacity: 0,
