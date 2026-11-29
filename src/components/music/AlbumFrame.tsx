@@ -39,14 +39,23 @@ export function AlbumFrame({ lit, scale, lap }: { lit: boolean; scale: number; l
 		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 		const paths = svg.querySelectorAll<SVGPathElement>(".edge-run");
 
-        // Native animations keep the perimeter moving independently of lyric renders.
+        // Align the leading edges while the wake stretches and contracts behind them.
         const animations = Array.from(paths, (path, i) => {
-            const length = [42, 30, 18, 7][i];
-            path.style.strokeDasharray = length + " " + (100 - length);
-            return path.animate(
-                [{strokeDashoffset: String(length)}, {strokeDashoffset: String(length - 100)}],
-                {duration: Math.max(2, lap) * 1000, iterations: Infinity, easing: "linear"}
-            );
+            const width = [44, 30, 15, 5][i];
+            const frames = Array.from({ length: 17 }, (_, step) => {
+                const phase = step / 16;
+                const wave = Math.sin(phase * Math.PI * 4);
+                const length = width * (0.78 + 0.30 * wave);
+                const distance = phase * 100 + 2 * wave;
+                return {
+                    strokeDasharray: length + " " + (100 - length),
+                    strokeDashoffset: String(length - distance),
+                    opacity: 0.78 + 0.2 * wave
+                };
+            });
+            return path.animate(frames, {
+                duration: Math.max(2, lap) * 1000, iterations: Infinity, easing: "linear"
+            });
         });
         const update = () => animations.forEach(animation => {
             animation.playbackRate = reduced.matches ? .25 : 1;
