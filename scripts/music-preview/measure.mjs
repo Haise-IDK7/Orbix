@@ -10,6 +10,9 @@ const browser = spawn(
 	[
 		"--headless=new",
 		"--no-first-run",
+		"--disable-background-timer-throttling",
+		"--disable-renderer-backgrounding",
+		"--disable-backgrounding-occluded-windows",
 		"--remote-debugging-port=9223",
 		"--user-data-dir=" + (await mkdtemp(join(tmpdir(), "orbix-edge-"))),
 		"http://127.0.0.1:1420/scripts/music-preview/"
@@ -32,6 +35,14 @@ try {
 		socket.onopen = resolve;
 		socket.onerror = reject;
 	});
+	socket.send(
+		JSON.stringify({
+			id: 2,
+			method: "Emulation.setEmulatedMedia",
+			params: { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] }
+		})
+	);
+	socket.send(JSON.stringify({ id: 3, method: "Page.bringToFront" }));
 	let stats;
 	for (let attempt = 0; attempt < 4; attempt++) {
 		const result = new Promise((resolve, reject) => {
@@ -58,7 +69,7 @@ try {
         await new Promise(r=>setTimeout(r,5100));
         const end=crest.getBoundingClientRect();
         const intervals=times.slice(1).map((t,i)=>t-times[i]).filter(t=>t>5).sort((a,b)=>a-b);
-        return {draws:times.length, medianMs:intervals[Math.floor(intervals.length/2)],p95Ms:intervals[Math.floor(intervals.length*.95)], travel:Math.hypot(end.x-start.x,end.y-start.y),advanced:first!==canvas.getAttribute("aria-label")};
+        return {reduced:matchMedia("(prefers-reduced-motion: reduce)").matches, visibility:document.visibilityState, offset:getComputedStyle(crest).offsetDistance,draws:times.length, medianMs:intervals[Math.floor(intervals.length/2)],p95Ms:intervals[Math.floor(intervals.length*.95)], travel:Math.hypot(end.x-start.x,end.y-start.y),advanced:first!==canvas.getAttribute("aria-label")};
     })()`
 				}
 			})
