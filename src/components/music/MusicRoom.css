@@ -61,11 +61,11 @@ body,
 	opacity: calc(var(--glow) * var(--edge-breath, 1));
 }
 .wave-aura {
-	filter: blur(12px);
+	filter: none;
 	opacity: calc(0.44 + 0.36 * var(--pulse, 0));
 }
 .wave-tail {
-	filter: blur(4px);
+	filter: none;
 	opacity: 0.75;
 }
 .wave-body {
@@ -316,91 +316,7 @@ select:focus-visible,
 	width: min(100%, 1280px);
 	height: min(100%, 65vh);
 }
-.star-map {
-	position: absolute;
-	inset: 0;
-	container-type: inline-size;
-	isolation: isolate;
-}
-.star-drift {
-	position: absolute;
-	inset: 0;
-	animation: stellar-drift 9s ease-in-out infinite alternate;
-	transform-origin: 50% 50%;
-}
-.star-map[data-playing="false"] .star-drift {
-	animation-play-state: paused;
-}
-@keyframes stellar-drift {
-	from {
-		transform: translate(-0.6%, -0.5%) rotate(-0.8deg) scale(0.99);
-	}
-	to {
-		transform: translate(0.7%, 0.6%) rotate(0.8deg) scale(1.02);
-	}
-}
-.star-links {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	overflow: visible;
-}
-.star-links path {
-	stroke: color-mix(in srgb, var(--accent) 60%, white);
-	stroke-width: 1;
-	vector-effect: non-scaling-stroke;
-}
-.star-node {
-	position: absolute;
-	width: 0;
-	height: 0;
-	pointer-events: none;
-}
-.star-node.current {
-	z-index: 1;
-}
-.star-orbit {
-	position: absolute;
-	left: -19px;
-	top: -19px;
-	width: 38px;
-	height: 38px;
-}
-.star-spark {
-	position: absolute;
-	left: 7px;
-	top: 7px;
-	width: 24px;
-	height: 24px;
-	background: var(--accent);
-	clip-path: polygon(50% 0%, 59% 39%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
-}
-.star-ring {
-	position: absolute;
-	inset: 0;
-	border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
-	border-radius: 50%;
-	box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 20%, transparent);
-}
-.star-label-anchor {
-	position: absolute;
-	left: 0;
-	top: 0;
-	transform: translateX(-50%);
-	width: max-content;
-	max-width: var(--label-room);
-}
-.star-label {
-	display: block;
-	transform-origin: top center;
-	font: 800 calc(clamp(22px, 5vmin, 78px) * var(--size))/1.05 var(--face);
-	text-align: center;
-	letter-spacing: -0.04em;
-	overflow-wrap: anywhere;
-	color: var(--accent);
-	text-shadow: 0 2px 12px #080617;
-}
+.star-canvas { display: block; font: 800 calc(clamp(24px, 5vmin, 72px) * var(--size))/1 var(--face); }
 .word-focus {
 	position: relative;
 	width: 100%;
@@ -924,3 +840,32 @@ select:focus-visible,
     filter: saturate(1.2) blur(calc(var(--blur) * .12));
 }
 .motion-liquid .ambient-cover { filter: blur(calc(5px + var(--blur))) saturate(1.6); }
+
+.motion-liquid .ambient-silhouette { mask-image: radial-gradient(ellipse at 57% 46%, black 16%, #000c 43%, transparent 75%); }
+.motion-liquid .ambient-silhouette img { object-fit: cover; }
+.motion-liquid .ambient-art::after {
+    content: ""; position: absolute; inset: -8%;
+    background: radial-gradient(ellipse at 22% 57%, color-mix(in srgb, var(--a) 46%, transparent), transparent 48%);
+    animation: album-mist 8s ease-in-out infinite alternate;
+}
+@keyframes album-mist { from { transform: translateX(-8%) scale(.88); } to { transform: translate(22%, -5%) scale(1.24); } }
+@media (prefers-reduced-motion: reduce) { .motion-liquid .ambient-art::after { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { .edge-crest { display: none; } }
+
+.edge-crest {
+    pointer-events: none; position: absolute; top: 0; left: 0; z-index: 5;
+    width: min(56vmin, 560px); height: 36px; offset-rotate: auto;
+    opacity: var(--glow); animation: edge-orbit var(--lap-time) linear infinite;
+    will-change: offset-distance;
+}
+.edge-crest i { display: block; width: 100%; height: 100%;
+    background: radial-gradient(ellipse 48% 8% at center, white, var(--edge-color) 45%, transparent),
+        radial-gradient(ellipse closest-side, var(--edge-color), transparent);
+    animation: crest-stretch 2.4s ease-in-out infinite alternate; will-change: transform;
+}
+@keyframes edge-orbit { to { offset-distance: 100%; } }
+@keyframes crest-stretch { from {transform: scale(.67,.74);opacity:.72} to {transform:scale(1,1.2);opacity:1} }
+.scene-constellation .ambient-colors { display: none; }
+.scene-constellation .ambient-silhouette { animation: none; }
+.scene-constellation .ambient-cover { animation-duration: 18s; }

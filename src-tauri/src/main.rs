@@ -3,6 +3,7 @@
 mod bluetooth;
 mod clipboard;
 mod commands;
+mod diagnostics;
 mod dock_extras;
 mod glass;
 mod lockscreen;
@@ -45,6 +46,7 @@ unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
 }
 
 fn main() {
+    diagnostics::install();
     unsafe {
         let _ = SetConsoleCtrlHandler(Some(ctrl_handler), true);
     }
