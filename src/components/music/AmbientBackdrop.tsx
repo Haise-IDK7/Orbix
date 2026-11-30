@@ -15,6 +15,7 @@ export function AmbientBackdrop({ image, mode }: { image?: string; mode: string 
 					transition={{ duration: reduced ? 0 : 1.6 }}
 				>
 					{image && <img className="ambient-cover" src={image} alt="" />}
+					{mode === "focusSweep" && image && <img className="cover-sweep" src={image} alt="" />}
 					{immersive && image && (
 						<div className="ambient-silhouette">
 							<img src={image} alt="" />

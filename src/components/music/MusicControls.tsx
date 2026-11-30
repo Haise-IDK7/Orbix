@@ -92,6 +92,7 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 				<legend>Artwork</legend>
 				{select("motion", "Background animation", {
 					liquid: "Liquid cover",
+					focusSweep: "Cover focus sweep",
 					aurora: "Album aurora",
 					drift: "Slow drift",
 					breathe: "Breathing blur",
@@ -106,6 +107,7 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 					<>
 						{select("edgeTint", "Edge color", {
 							white: "Bright white",
+							duo: "Two album colors",
 							album: "From album cover",
 							custom: "Custom"
 						})}
