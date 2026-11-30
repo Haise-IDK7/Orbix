@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 
 /** Sample the cover once per track. Bucket frequent colors so one bright pixel
  * cannot overpower the artwork; keep grayscale covers neutral. */
@@ -32,41 +32,6 @@ export function sampleCover(image: HTMLImageElement): string[] {
 }
 
 export function AlbumFrame({ lit, scale, lap }: { lit: boolean; scale: number; lap: number }) {
-	const frame = useRef<SVGSVGElement>(null);
-	useEffect(() => {
-		const svg = frame.current;
-		if (!svg || !lit) return;
-		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-		const paths = svg.querySelectorAll<SVGPathElement>(".edge-run");
-
-        // Align the leading edges while the wake stretches and contracts behind them.
-        const animations = Array.from(paths, (path, i) => {
-            const width = [44, 30, 15, 5][i];
-            const frames = Array.from({ length: 17 }, (_, step) => {
-                const phase = step / 16;
-                const wave = Math.sin(phase * Math.PI * 4);
-                const length = width * (0.78 + 0.30 * wave);
-                const distance = phase * 100 + 2 * wave;
-                return {
-                    strokeDasharray: length + " " + (100 - length),
-                    strokeDashoffset: String(length - distance),
-                    opacity: 0.78 + 0.2 * wave
-                };
-            });
-            return path.animate(frames, {
-                duration: Math.max(2, lap) * 1000, iterations: Infinity, easing: "linear"
-            });
-        });
-        const update = () => animations.forEach(animation => {
-            animation.playbackRate = reduced.matches ? .25 : 1;
-        });
-        update();
-        reduced.addEventListener("change", update);
-        return () => {
-            animations.forEach(animation => animation.cancel());
-            reduced.removeEventListener("change", update);
-        };
-	}, [lit, lap]);
 	const [viewport, setViewport] = useState(() => [innerWidth, innerHeight]);
 	useEffect(() => {
 		const resize = () => setViewport([innerWidth, innerHeight]);
@@ -84,34 +49,55 @@ export function AlbumFrame({ lit, scale, lap }: { lit: boolean; scale: number; l
 		dip +
 		` H ${w - 12} Q ${w - 3} 3 ${w - 3} 12 V ${h - 12} Q ${w - 3} ${h - 3} ${w - 12} ${h - 3} H 12 Q 3 ${h - 3} 3 ${h - 12} V 12 Q 3 3 12 3 Z`;
 	return (
-		<svg ref={frame} className="album-frame" aria-hidden="true" viewBox={`0 0 ${w} ${h}`}>
+		<svg className="album-frame" aria-hidden="true" viewBox={`0 0 ${w} ${h}`}>
 			<path d={dip + ` V 0 H ${l - 8} Z`} fill="#08080b" />
 			{lit && (
-				<g fill="none" strokeLinecap="round" className="edge-waves">
-					<path d={perimeter} stroke="var(--edge-color)" strokeWidth="1.2" opacity=".32" />
-					{/* All passes share a moving leading edge; progressively shorter dashes
-					 * build the colored wake, bright crest and fine white tip. */}
+				<g className="album-wave" fill="none" strokeLinecap="round" opacity="var(--glow)">
+					<path d={perimeter} stroke="var(--edge-color)" strokeWidth="1" opacity=".25" />
 					{[
-						{ length: 34, width: 13, color: "var(--edge-color)", cls: "wave-aura" },
-						{ length: 22, width: 6, color: "var(--edge-color)", cls: "wave-tail" },
-						{ length: 12, width: 3, color: "var(--edge-color)", cls: "wave-body" },
-						{
-							length: 4,
-							width: 2.2,
-							color: "color-mix(in srgb,var(--edge-color) 25%,white)",
-							cls: "wave-tip"
-						}
-					].map(({ length, width, color, cls }) => (
+						{ width: 12, length: 32, color: "var(--edge-color)", alpha: 0.25 },
+						{ width: 5, length: 20, color: "var(--edge-color)", alpha: 0.78 },
+						{ width: 2, length: 10, color: "white", alpha: 1 }
+					].map(({ width, length, color, alpha }) => (
 						<path
-							key={cls}
-							className={"edge-run " + cls}
+							key={width}
 							d={perimeter}
 							pathLength="100"
 							stroke={color}
+							opacity={alpha}
 							strokeWidth={width}
 							strokeDasharray={length + " " + (100 - length)}
-						/>
+						>
+							<animate
+								attributeName="stroke-dasharray"
+								values={`${length} ${100 - length};${length * 1.45} ${100 - length * 1.45};${length} ${100 - length}`}
+								dur={lap + "s"}
+								repeatCount="indefinite"
+							/>
+							<animate
+								attributeName="stroke-dashoffset"
+								values={`${length};${length * 1.45 - 50};${length - 100}`}
+								dur={lap + "s"}
+								repeatCount="indefinite"
+							/>
+						</path>
 					))}
+					<defs>
+						<radialGradient id="orbix-crest">
+							<stop stopColor="white" />
+							<stop offset=".25" stopColor="var(--edge-color)" stopOpacity=".85" />
+							<stop offset="1" stopColor="var(--edge-color)" stopOpacity="0" />
+						</radialGradient>
+					</defs>
+					<g className="edge-crest">
+						<animateMotion
+							path={perimeter}
+							dur={lap + "s"}
+							rotate="auto"
+							repeatCount="indefinite"
+						/>
+						<ellipse rx={Math.min(w, h) * 0.15} ry="17" fill="url(#orbix-crest)" />
+					</g>
 				</g>
 			)}
 		</svg>

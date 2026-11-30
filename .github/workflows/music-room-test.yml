@@ -28,6 +28,36 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
+      - name: Measure constellation and edge motion in Edge
+        shell: pwsh
+        run: |
+          $env:EDGE_PATH = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          $server = Start-Process bun -ArgumentList "run","dev","--host","127.0.0.1" -PassThru
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              try { Invoke-WebRequest http://127.0.0.1:1420 -UseBasicParsing | Out-Null; break } catch { Start-Sleep -Seconds 1 }
+            }
+            node scripts/music-preview/measure.mjs
+            if ($LASTEXITCODE -ne 0) { throw "Motion preview failed" }
+            Add-Type -AssemblyName System.Drawing
+            foreach ($kind in @("edge", "background")) {
+              $a = [Drawing.Bitmap]::new("$env:TEMP/orbix-$kind-a.png")
+              $b = [Drawing.Bitmap]::new("$env:TEMP/orbix-$kind-b.png")
+              $changed = 0
+              for ($y = 0; $y -lt $a.Height; $y += 3) {
+                for ($x = 0; $x -lt $a.Width; $x += 3) {
+                  $margin = [Math]::Min([Math]::Min($x,$y),[Math]::Min($a.Width-1-$x,$a.Height-1-$y))
+                  if (($kind -eq "edge") -ne ($margin -lt 30)) { continue }
+                  $c = $a.GetPixel($x,$y); $d = $b.GetPixel($x,$y)
+                  if ([Math]::Abs([int]$c.R-[int]$d.R)+[Math]::Abs([int]$c.G-[int]$d.G)+[Math]::Abs([int]$c.B-[int]$d.B) -gt 30) { $changed++ }
+                }
+              }
+              $a.Dispose(); $b.Dispose()
+              Write-Output "$kind changed samples = $changed"
+              if ($changed -lt 30) { throw "$kind produced no visible motion" }
+            }
+          } finally { taskkill /PID $server.Id /T /F }
+
       - name: Build installer
         run: bunx @tauri-apps/cli build --config src-tauri/tauri.preview.conf.json
 
