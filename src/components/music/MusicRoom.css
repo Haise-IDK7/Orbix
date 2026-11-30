@@ -717,8 +717,9 @@ select:focus-visible,
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.music-room *,
-	.music-room *::after {
+	.music-room:not([data-ambient-motion="on"]) *,
+    .music-room:not([data-ambient-motion="on"]) *::after,
+    .music-room .room-lyrics * {
 		animation: none !important;
 		transition: none !important;
 		scroll-behavior: auto !important;
@@ -851,21 +852,33 @@ select:focus-visible,
 @keyframes album-mist { from { transform: translateX(-8%) scale(.88); } to { transform: translate(22%, -5%) scale(1.24); } }
 @media (prefers-reduced-motion: reduce) { .motion-liquid .ambient-art::after { animation: none; } }
 
-@media (prefers-reduced-motion: reduce) { .edge-crest { display: none; } }
-
-.edge-crest {
-    pointer-events: none; position: absolute; top: 0; left: 0; z-index: 5;
-    width: min(56vmin, 560px); height: 36px; offset-rotate: auto;
-    opacity: var(--glow); animation: edge-orbit var(--lap-time) linear infinite;
-    will-change: offset-distance;
-}
-.edge-crest i { display: block; width: 100%; height: 100%;
-    background: radial-gradient(ellipse 48% 8% at center, white, var(--edge-color) 45%, transparent),
-        radial-gradient(ellipse closest-side, var(--edge-color), transparent);
-    animation: crest-stretch 2.4s ease-in-out infinite alternate; will-change: transform;
-}
-@keyframes edge-orbit { to { offset-distance: 100%; } }
-@keyframes crest-stretch { from {transform: scale(.67,.74);opacity:.72} to {transform:scale(1,1.2);opacity:1} }
 .scene-constellation .ambient-colors { display: none; }
-.scene-constellation .ambient-silhouette { animation: none; }
+
 .scene-constellation .ambient-cover { animation-duration: 18s; }
+
+.motion-liquid .ambient-silhouette { animation: liquid-current 9s ease-in-out infinite alternate; will-change: transform; }
+@keyframes liquid-current { from { transform: scale(1.08) translate(-3%,2%); } to { transform: scale(1.26) translate(4%,-3%); } }
+.music-room[data-playing="false"] .ambient-silhouette { animation-play-state: paused; }
+@media(prefers-reduced-motion:reduce) {
+    .music-room:not([data-ambient-motion="on"]) .album-wave > :not(:first-child) { display:none; }
+}
+
+[data-transition="rise"] { --lyric-entry: lyric-rise; }
+@keyframes lyric-rise { from { transform:translateY(.48em); opacity:.12; } }
+
+[data-transition="fade"] { --lyric-entry: lyric-fade; }
+@keyframes lyric-fade { from { opacity:0; opacity:.12; } }
+
+[data-transition="slide"] { --lyric-entry: lyric-slide; }
+@keyframes lyric-slide { from { transform:translateX(.7em); opacity:.12; } }
+
+[data-transition="zoom"] { --lyric-entry: lyric-zoom; }
+@keyframes lyric-zoom { from { transform:scale(.72); opacity:.12; } }
+
+[data-transition="focus"] { --lyric-entry: lyric-focus; }
+@keyframes lyric-focus { from { filter:blur(5px); opacity:.12; } }
+
+[data-transition="sweep"] { --lyric-entry: lyric-sweep; }
+@keyframes lyric-sweep { from { clip-path:inset(0 100% 0 0); opacity:.12; } }
+
+.room-line, .room-reading button.current, .focus-word.lead > span, .karaoke-current .room-karaoke { animation: var(--lyric-entry,lyric-rise) .32s cubic-bezier(.2,.7,.25,1) both; }

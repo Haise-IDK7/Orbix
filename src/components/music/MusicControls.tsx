@@ -1,4 +1,4 @@
-import { scenes, type MusicPreferences } from "./preferences";
+import { transitions, scenes, type MusicPreferences } from "./preferences";
 import "./MusicControls.css";
 
 export function MusicControls({ p }: { p: MusicPreferences }) {
@@ -48,6 +48,8 @@ export function MusicControls({ p }: { p: MusicPreferences }) {
 			<fieldset>
 				<legend>Lyrics</legend>
 				{select("scene", "Lyric style", scenes)}
+                {select("transition", "Lyric transition", transitions)}
+                {select("ambientMotion", "Edge and background motion", { on: "Animate", system: "Follow Windows" })}
 				{select("font", "Lyric typeface", {
 					"outfit": "Outfit",
 					"sora": "Sora",

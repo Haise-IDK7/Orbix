@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 
 /** Sample the cover once per track. Bucket frequent colors so one bright pixel
  * cannot overpower the artwork; keep grayscale covers neutral. */
@@ -48,15 +48,58 @@ export function AlbumFrame({ lit, scale, lap }: { lit: boolean; scale: number; l
 	const perimeter =
 		dip +
 		` H ${w - 12} Q ${w - 3} 3 ${w - 3} 12 V ${h - 12} Q ${w - 3} ${h - 3} ${w - 12} ${h - 3} H 12 Q 3 ${h - 3} 3 ${h - 12} V 12 Q 3 3 12 3 Z`;
-    return (
-        <>
-            <svg className="album-frame" aria-hidden="true" viewBox={`0 0 ${w} ${h}`}>
-                <path d={dip + ` V 0 H ${l - 8} Z`} fill="#08080b" />
-                {lit && <path d={perimeter} fill="none" stroke="var(--edge-color)" strokeWidth="1" opacity=".20" />}
-            </svg>
-            {lit && <div className="edge-crest" aria-hidden="true" style={{
-                offsetPath: `path("${perimeter}")`, "--lap-time": lap + "s"
-            } as CSSProperties}><i /></div>}
-        </>
-    );
+	return (
+		<svg className="album-frame" aria-hidden="true" viewBox={`0 0 ${w} ${h}`}>
+			<path d={dip + ` V 0 H ${l - 8} Z`} fill="#08080b" />
+			{lit && (
+				<g className="album-wave" fill="none" strokeLinecap="round" opacity="var(--glow)">
+					<path d={perimeter} stroke="var(--edge-color)" strokeWidth="1" opacity=".25" />
+					{[
+						{ width: 12, length: 32, color: "var(--edge-color)", alpha: 0.25 },
+						{ width: 5, length: 20, color: "var(--edge-color)", alpha: 0.78 },
+						{ width: 2, length: 10, color: "white", alpha: 1 }
+					].map(({ width, length, color, alpha }) => (
+						<path
+							key={width}
+							d={perimeter}
+							pathLength="100"
+							stroke={color}
+							opacity={alpha}
+							strokeWidth={width}
+							strokeDasharray={length + " " + (100 - length)}
+						>
+							<animate
+								attributeName="stroke-dasharray"
+								values={`${length} ${100 - length};${length * 1.45} ${100 - length * 1.45};${length} ${100 - length}`}
+								dur={lap + "s"}
+								repeatCount="indefinite"
+							/>
+							<animate
+								attributeName="stroke-dashoffset"
+								values={`${length};${length * 1.45 - 50};${length - 100}`}
+								dur={lap + "s"}
+								repeatCount="indefinite"
+							/>
+						</path>
+					))}
+					<defs>
+						<radialGradient id="orbix-crest">
+							<stop stopColor="white" />
+							<stop offset=".25" stopColor="var(--edge-color)" stopOpacity=".85" />
+							<stop offset="1" stopColor="var(--edge-color)" stopOpacity="0" />
+						</radialGradient>
+					</defs>
+					<g className="edge-crest">
+						<animateMotion
+							path={perimeter}
+							dur={lap + "s"}
+							rotate="auto"
+							repeatCount="indefinite"
+						/>
+						<ellipse rx={Math.min(w, h) * 0.15} ry="17" fill="url(#orbix-crest)" />
+					</g>
+				</g>
+			)}
+		</svg>
+	);
 }

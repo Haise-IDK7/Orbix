@@ -9,6 +9,8 @@ export const scenes = {
 	reading: "Reading",
 	karaoke: "Karaoke"
 };
+export const transitions = { rise: "Rise", fade: "Fade", slide: "Side slide", zoom: "Zoom", focus: "Soft focus", sweep: "Karaoke wipe" };
+export type LyricTransition = keyof typeof transitions;
 export const faces = {
 	"space-grotesk": '"Space Grotesk Variable", sans-serif',
 	"unbounded": '"Unbounded Variable", sans-serif',
@@ -29,6 +31,8 @@ export const clockFaces = {
 };
 const defaults = {
 	scene: "focus",
+ transition: "rise",
+ ambientMotion: "on",
 	font: "modern",
 	size: "100",
 	blur: "18",
@@ -84,7 +88,8 @@ export function useMusicPreferences() {
 	return {
 		...values,
 		set,
-		scene: choice(scenes, values.scene, "focus"),
+		transition: choice(transitions, values.transition, "rise"),
+        scene: choice(scenes, values.scene, "focus"),
 		font: choice(faces, values.font, "modern"),
 		size: bounded(values.size, 70, 150, 100),
 		blur: bounded(values.blur, 0, 48, 18),

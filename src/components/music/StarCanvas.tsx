@@ -18,11 +18,14 @@ const anchors = [
 ];
 const frameMs = 1000 / 30;
 
+import type { LyricTransition } from "./preferences";
 export function StarCanvas({
+	transition = "rise",
 	words,
 	active,
 	playing
 }: {
+	transition?: LyricTransition;
 	words: SungWord[];
 	active: number;
 	playing: boolean;
@@ -99,12 +102,32 @@ export function StarCanvas({
 				ctx.font = (current ? "800 " : "550 ") + size + "px " + fontFamily;
 				ctx.textAlign = "center";
 				ctx.textBaseline = "top";
+				const remaining = current ? 1 - ease : 0;
+				ctx.save();
+				ctx.translate(
+					x + (transition === "slide" ? size * remaining : 0),
+					y + radius + 4 + (transition === "rise" ? size * remaining : 0)
+				);
+				if (transition === "fade") ctx.globalAlpha = 1 - remaining;
+				if (transition === "zoom") ctx.scale(1 - 0.5 * remaining, 1 - 0.5 * remaining);
+				if (transition === "focus" && remaining) ctx.filter = "blur(" + remaining * 4 + "px)";
+				if (transition === "sweep" && remaining) {
+					const w = Math.min(
+						ctx.measureText(words[start + i].text).width,
+						width * 0.52,
+						1.9 * Math.min(x, width - x)
+					);
+					ctx.beginPath();
+					ctx.rect(-w / 2 - 1, -2, (w + 2) * ease, size * 1.5);
+					ctx.clip();
+				}
 				ctx.fillText(
 					words[start + i].text,
-					x,
-					y + radius + 4,
+					0,
+					0,
 					Math.min(width * 0.52, 1.9 * Math.min(x, width - x))
 				);
+				ctx.restore();
 			});
 		}
 		function tick(now: number) {
@@ -137,7 +160,7 @@ export function StarCanvas({
 			observer.disconnect();
 			cancelAnimationFrame(frame);
 		};
-	}, [words, active, playing, reduce]);
+	}, [words, active, playing, reduce, transition]);
 	return (
 		<canvas
 			className="star-stage star-canvas"
