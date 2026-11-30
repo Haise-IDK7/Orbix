@@ -190,6 +190,30 @@ function FocusWords({ words, active }: { words: SungWord[]; active: number }) {
 	);
 }
 
+function DepthFocus({ words, active }: { words: SungWord[]; active: number }) {
+	const reduced = useReducedMotion();
+	const previous = words[active - 1];
+	return (
+		<div className="depth-stage">
+			{previous?.runStart === words[active].runStart && (
+				<div className="depth-history" aria-hidden="true">{previous.text}</div>
+			)}
+			<AnimatePresence initial={false}>
+				<motion.div
+					key={active}
+					className="depth-word"
+					initial={{ opacity: 0, scale: 1.65, y: "0.65em", filter: "blur(12px)" }}
+					animate={{ opacity: 1, scale: 1, y: "0em", filter: "blur(0px)" }}
+					exit={{ opacity: 0, scale: 0.5, y: "-0.8em", filter: "blur(3px)" }}
+					transition={{ duration: reduced ? 0 : 0.23, ease: "easeOut" }}
+				>
+					<span>{words[active].text}</span>
+				</motion.div>
+			</AnimatePresence>
+		</div>
+	);
+}
+
 function Karaoke({
 	words,
 	lines,
@@ -261,7 +285,7 @@ function Karaoke({
 }
 
 interface Props {
-	scene: "constellation" | "focus" | "karaoke";
+	scene: "constellation" | "depth" | "focus" | "karaoke";
 	lines: LyricLine[];
 	index: number;
 	media: Playback;
@@ -275,6 +299,7 @@ export function WordScene({ scene, lines, index, media, translated }: Props) {
 			<Karaoke words={words} lines={lines} index={index} clock={media} translated={translated} />
 		);
 	if (!words[active] || words[active].line !== index) return null;
+	if (scene === "depth") return <DepthFocus words={words} active={active} />;
 	if (scene === "constellation")
 		return <StarMap words={words} active={active} playing={media.is_playing} />;
 	return <FocusWords words={words} active={active} />;

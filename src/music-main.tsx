@@ -187,7 +187,8 @@ function MusicRoom() {
 			style={
 				{
 					"--edge-color":
-						p.edgeTint === "album" ? "var(--a)" : p.edgeTint === "custom" ? p.edgeColor : "#ffffff",
+						p.edgeTint === "album" || p.edgeTint === "duo" ? "var(--a)" : p.edgeTint === "custom" ? p.edgeColor : "#ffffff",
+					"--edge-tail": p.edgeTint === "duo" ? "var(--b)" : "var(--edge-color)",
 					"--a": colors?.[0] || "#b9abe1",
 					"--b": colors?.[1] || "#91b3cb",
 					"--blur": p.blur + "px",

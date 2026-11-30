@@ -924,3 +924,47 @@ select:focus-visible,
     filter: saturate(1.2) blur(calc(var(--blur) * .12));
 }
 .motion-liquid .ambient-cover { filter: blur(calc(5px + var(--blur))) saturate(1.6); }
+
+.depth-stage {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	display: grid;
+	place-items: center;
+	text-align: center;
+	color: var(--accent);
+}
+.depth-history {
+	position: absolute;
+	bottom: 64%;
+	opacity: .55;
+	font: 650 calc(clamp(20px, 4vmin, 54px) * var(--size))/1 var(--face);
+}
+.depth-word {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font: 850 calc(clamp(40px, 13vmin, 172px) * var(--size))/1 var(--face);
+	letter-spacing: -.055em;
+	overflow-wrap: anywhere;
+}
+.cover-sweep {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transform: scale(1.08);
+	mask-image: linear-gradient(110deg, transparent 15%, black 42% 58%, transparent 85%);
+	mask-size: 240% 100%;
+	animation: cover-focus-sweep 7s ease-in-out infinite alternate;
+}
+@keyframes cover-focus-sweep {
+	from { mask-position: 0% center; }
+	to { mask-position: 100% center; }
+}
+.music-room[data-playing="false"] .cover-sweep { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+	.cover-sweep { animation: none; mask-position: center; }
+}

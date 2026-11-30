@@ -4,6 +4,7 @@ import { useSettingsSync } from "../../hooks/useSettingsSync";
 
 export const scenes = {
 	focus: "Word Focus",
+	depth: "Depth Focus",
 	constellation: "Constellation",
 	cinema: "Cinema",
 	reading: "Reading",

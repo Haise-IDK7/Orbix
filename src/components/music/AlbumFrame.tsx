@@ -92,8 +92,8 @@ export function AlbumFrame({ lit, scale, lap }: { lit: boolean; scale: number; l
 					{/* All passes share a moving leading edge; progressively shorter dashes
 					 * build the colored wake, bright crest and fine white tip. */}
 					{[
-						{ length: 34, width: 13, color: "var(--edge-color)", cls: "wave-aura" },
-						{ length: 22, width: 6, color: "var(--edge-color)", cls: "wave-tail" },
+						{ length: 34, width: 13, color: "var(--edge-tail)", cls: "wave-aura" },
+						{ length: 22, width: 6, color: "var(--edge-tail)", cls: "wave-tail" },
 						{ length: 12, width: 3, color: "var(--edge-color)", cls: "wave-body" },
 						{
 							length: 4,
