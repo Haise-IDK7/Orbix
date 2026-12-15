@@ -263,11 +263,19 @@ Open **Music** in Settings or the expand button in either notch player. Escape c
 
 | Key | Default | Values |
 | --- | --- | --- |
-| `bloom-room-scene` | `focus` | `focus`, `cinema`, `constellation`, `reading`, `karaoke` |
-| `bloom-room-font` | `modern` | `modern` (Inter), `editorial` (Playfair Display), `condensed` (Oswald) |
+| `bloom-room-scene` | `focus` | `focus`, `album`, `impulse`, `cinema`, `constellation`, `reading`, `karaoke` |
+| `bloom-room-font` | `modern` | `modern` (Inter), `editorial` (Playfair Display), `condensed` (Oswald), `sora`, `outfit`, `space-grotesk`, `unbounded` |
 | `bloom-room-size` | `100` | Lyric size from 70 to 150 percent |
 | `bloom-room-blur` | `18` | Album backdrop blur from 0 to 48 pixels |
-| `bloom-room-motion` | `liquid` | `liquid`, `aurora`, `still`, `drift`, `breathe` |
+| `bloom-room-motion` | `liquid` | `liquid`, `aurora`, `still`, `drift`, `breathe`, `fluid`, `orbit` |
+| `bloom-room-speed` | `100` | Background speed, 25–200% |
+| `bloom-room-weight` | `800` | Font weight, 400–900 subject to the selected font |
+| `bloom-room-transition` | `rise` | `rise`, `fade`, `slide`, `zoom`, `focus`, `sweep`, `depth`, `momentum`, `none` |
+| `bloom-room-border` | `wave` | `wave`, `twin`, `comet`, `dots`, `outline` |
+| `bloom-room-light` | `soft` | `soft`, `neon`, `spot`, `none` |
+| `bloom-room-lightPower` | `70` | Lyric lighting intensity, 0–100% |
+| `bloom-room-hd` | `true` | Look up HD art using song metadata. Disable to use Windows artwork only. |
+| `bloom-room-ambientMotion` | `on` | `on`, `system`, `off` |
 | `bloom-room-edge` | `true` | Perimeter and notch outline |
 
 Word Focus places the sung word between the preceding and upcoming words. Constellation lights a star for each sung word. Both use word timestamps when available and estimate timing within line-only lyrics. The room's Customize button changes the same settings in place.
@@ -287,10 +295,12 @@ Word Focus places the sung word between the preceding and upcoming words. Conste
 | `bloom-room-record` | `false` | Display album art as a rotating record during playback |
 | `bloom-room-edgeTint` | `white` | Perimeter light color from `white`, `album`, or `custom` |
 | `bloom-room-edgeColor` | `#ffffff` | Custom perimeter color in hex |
-| `bloom-room-translate` | `false` | Show line translations in Karaoke using the existing translation provider |
+| `bloom-room-translate` | `false` | Show line translations across the lyric views using the existing translation provider |
 | `bloom-room-language` | `es` | Translation target, `es`, `en`, `pt`, `fr`, `de`, `it` |
 | `bloom-room-offset` | `0` | Lyric timing adjustment from -3000 to 3000 ms. Positive values show lyrics earlier. |
 
 Word Focus uses white bold sans-serif lettering with continuous word transitions.
 Karaoke uses a continuous timed word fill. Timing adjustments apply to every lyric view.
 The liquid and aurora backgrounds combine the album artwork with blue, violet, magenta and warm ambient light.
+
+With the gear closed, press **D** for the silent 29-second demo, **P** for frame rate and memory, **M** for the mini player and **1–7** for Album Karaoke, Word Focus, Constellation, Impulse, Cinema, Reading and Karaoke. **E** toggles the edge, **R** motion, **T** translation and **L** cycles target languages. **+** and **-** shift the lyrics by 100 ms. From the gear you can import a synchronized LRC file up to 512 KiB for the current track. The source indicator distinguishes estimated and word-level timing.

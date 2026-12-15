@@ -26,7 +26,8 @@ export function useWordIndex(words: LyricLine[], clock: Playback) {
 			const active = findActiveLine(words, time);
 			setIndex(active);
 			const next = words[active + 1];
-			if (clock.is_playing && next) timer = window.setTimeout(tick, Math.max(1, next.timeMs - time));
+			if (clock.is_playing && next && (!clock.duration_ms || next.timeMs <= clock.duration_ms))
+				timer = window.setTimeout(tick, Math.max(1, next.timeMs - time));
 		};
 		tick();
 		return () => clearTimeout(timer);

@@ -6,12 +6,16 @@ export function Reading({
 	index,
 	size,
 	font,
+	translated,
+	instant,
 	seek
 }: {
 	lines: LyricLine[];
 	index: number;
 	size: number;
 	font: string;
+	instant: boolean;
+	translated?: string[];
 	seek?: (ms: number) => void;
 }) {
 	const box = useRef<HTMLDivElement>(null);
@@ -23,7 +27,8 @@ export function Reading({
 			if (el && view)
 				view.scrollTo({
 					top: el.offsetTop - view.clientHeight * 0.42 + el.offsetHeight / 2,
-					behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+					behavior:
+						instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
 				});
 		};
 		center();
@@ -31,7 +36,7 @@ export function Reading({
 		if (box.current) observer.observe(box.current);
 		if (current.current) observer.observe(current.current);
 		return () => observer.disconnect();
-	}, [index, lines, size, font]);
+	}, [index, lines, size, font, instant]);
 	return (
 		<div ref={box} className="room-reading">
 			{lines.map((line, i) => (
@@ -44,6 +49,7 @@ export function Reading({
 					onClick={() => seek?.(line.timeMs)}
 				>
 					{line.text || "♪"}
+					{translated?.[i] && <span className="reading-translation">{translated[i]}</span>}
 				</button>
 			))}
 		</div>

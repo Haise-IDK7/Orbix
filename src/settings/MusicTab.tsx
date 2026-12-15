@@ -13,19 +13,20 @@ export function MusicTab() {
 			<div className="setting-group">
 				<SettingRow
 					icon={Music2}
-					label="Full-screen Music Mode"
-					desc={error || "Album art and lyrics from your current Windows media player"}
+					label="Modo música"
+					desc={
+						error ||
+						"Portada HD y letras sincronizadas. Puedes ajustar el diseño sin salir de la canción."
+					}
 				>
 					<button
 						className="settings-chip"
 						onClick={() => {
 							setError("");
-							invoke("open_music_room").catch(() =>
-								setError("Couldn’t open Music Mode. Try again.")
-							);
+							invoke("open_music_room").catch(() => setError("No se pudo abrir el modo música."));
 						}}
 					>
-						Open
+						Abrir
 					</button>
 				</SettingRow>
 			</div>
