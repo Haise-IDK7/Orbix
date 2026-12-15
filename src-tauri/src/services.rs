@@ -708,7 +708,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                     }
 
                     let buffer_duration = 10_000_000i64;
-                    audio_client
+                    let initialized = audio_client
                         .Initialize(
                             AUDCLNT_SHAREMODE_SHARED,
                             AUDCLNT_STREAMFLAGS_LOOPBACK,
@@ -716,10 +716,10 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                             0,
                             format_ptr,
                             Some(std::ptr::null()),
-                        )
-                        .map_err(|e| format!("Initialize failed: {:?}", e))?;
+                        );
 
                     CoTaskMemFree(Some(format_ptr as *const _));
+                    initialized.map_err(|e| format!("Initialize failed: {:?}", e))?;
 
                     let capture_client: IAudioCaptureClient = audio_client
                         .GetService()
@@ -730,6 +730,9 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                         .map_err(|e| format!("Start failed: {:?}", e))?;
 
                     const FFT_SIZE: usize = 512;
+                    let hann: Vec<f32> = (0..FFT_SIZE).map(|i| {
+                        0.5 * (1.0 - (2.0 * std::f32::consts::PI * i as f32 / FFT_SIZE as f32).cos())
+                    }).collect();
                     let mut fft_buffer = vec![0.0f32; FFT_SIZE];
                     let mut fft_input: Vec<rustfft::num_complex::Complex<f32>> =
                         vec![rustfft::num_complex::Complex::new(0.0, 0.0); FFT_SIZE];
@@ -737,6 +740,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
 
                     let mut planner = rustfft::FftPlanner::<f32>::new();
                     let fft = planner.plan_fft_forward(FFT_SIZE);
+                    let mut scratch = vec![rustfft::num_complex::Complex::default(); fft.get_inplace_scratch_len()];
 
                     let mut last_device_check = std::time::Instant::now();
                     loop {
@@ -846,12 +850,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                         _ => 0.0,
                                     };
                                     if buffer_pos < FFT_SIZE {
-                                        let window = 0.5
-                                            * (1.0
-                                                - (2.0 * std::f32::consts::PI * buffer_pos as f32
-                                                    / FFT_SIZE as f32)
-                                                    .cos());
-                                        fft_buffer[buffer_pos] = normalized * window;
+                                        fft_buffer[buffer_pos] = normalized * hann[buffer_pos];
                                         buffer_pos += 1;
                                     }
                                     if buffer_pos >= FFT_SIZE {
@@ -868,7 +867,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                                 fft_input[i] =
                                                     rustfft::num_complex::Complex::new(sample, 0.0);
                                             }
-                                            fft.process(&mut fft_input);
+                                            fft.process_with_scratch(&mut fft_input, &mut scratch);
 
                                             let band_ranges =
                                                 [(1, 2), (2, 6), (6, 18), (18, 60), (60, 200)];
@@ -917,7 +916,10 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                         buffer_pos = 0;
                                     }
                                 }
-                                let _ = capture_client.ReleaseBuffer(num_frames);
+                            }
+                            if capture_client.ReleaseBuffer(num_frames).is_err() {
+                                device_invalidated = true;
+                                break;
                             }
                         }
 
@@ -4202,6 +4204,13 @@ pub fn watch_webview_processes(app: &AppHandle) {
                     if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
                         || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
                     {
+                        if !SHUTTING_DOWN.load(Ordering::Relaxed) {
+                            crate::diagnostics::record(if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
+                                "WebView2 browser exited"
+                            } else {
+                                "WebView2 renderer exited"
+                            });
+                        }
                         recover_from_webview_failure(&handle);
                     }
                     Ok(())
