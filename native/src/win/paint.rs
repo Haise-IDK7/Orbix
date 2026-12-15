@@ -1,6 +1,6 @@
 //! Keep all Direct2D resources on the window thread. A device loss drops this
 //! entire cache, including the cover, and the next frame recreates it.
-use orbix_native::scene::{Canvas, Point};
+use crate::scene::{Canvas, Point};
 use std::collections::HashMap;
 use windows::{
     core::{w, Result},
@@ -50,6 +50,7 @@ pub struct Paint {
     solid: ID2D1SolidColorBrush,
     gradients: Vec<ID2D1RadialGradientBrush>,
     cover: Option<ID2D1Bitmap>,
+    fluid: Option<(ID2D1Bitmap, crate::flow::Flow)>,
     dw: IDWriteFactory,
     fonts: [IDWriteTextFormat; 2],
     cache: [Cache; 2],
@@ -73,7 +74,7 @@ impl Paint {
             &D2D1_HWND_RENDER_TARGET_PROPERTIES {
                 hwnd,
                 pixelSize: D2D_SIZE_U { width, height },
-                ..Default::default()
+                presentOptions: D2D1_PRESENT_OPTIONS_IMMEDIATELY,
             },
         )?;
         rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
@@ -98,7 +99,9 @@ impl Paint {
         ];
         let mut colors = [0x793be5, 0xce3558, 0x1d5ecb, 0xffffff];
         let mut cover = None;
-        if pixels.len() == 512 * 512 * 4 {
+        let mut fluid = None;
+        let n = (pixels.len() / 4).isqrt();
+        if n > 0 && n * n * 4 == pixels.len() {
             let props = D2D1_BITMAP_PROPERTIES {
                 pixelFormat: D2D1_PIXEL_FORMAT {
                     format: DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -110,16 +113,28 @@ impl Paint {
             cover = rt
                 .CreateBitmap(
                     D2D_SIZE_U {
-                        width: 512,
-                        height: 512,
+                        width: n as u32,
+                        height: n as u32,
                     },
                     Some(pixels.as_ptr().cast()),
-                    2048,
+                    4 * n as u32,
                     &props,
                 )
                 .ok();
+            use crate::flow::{Flow, SIDE};
+            if let Ok(bmp) = rt.CreateBitmap(
+                D2D_SIZE_U {
+                    width: SIDE as u32,
+                    height: SIDE as u32,
+                },
+                None,
+                0,
+                &props,
+            ) {
+                fluid = Some((bmp, Flow::new(pixels, n)));
+            }
             // Pick chromatic pixels from three areas of the cover once, on upload.
-            for (i, region) in pixels.chunks(4 * 512 * 171).enumerate() {
+            for (i, region) in pixels.chunks(4 * n * n.div_ceil(3)).enumerate() {
                 let mut best = 0;
                 for p in region.as_chunks::<4>().0.iter().step_by(83) {
                     let rgb = &p[0..3];
@@ -165,6 +180,7 @@ impl Paint {
             solid,
             gradients,
             cover,
+            fluid,
             dw,
             fonts,
             cache: Default::default(),
@@ -232,6 +248,32 @@ impl Canvas for Paint {
                 g,
             )
         }
+    }
+    fn flow(&mut self, w: f32, h: f32, t: f32, alpha: f32) -> bool {
+        let Some((bmp, flow)) = &mut self.fluid else {
+            return false;
+        };
+        unsafe {
+            if flow.update(t)
+                && bmp
+                    .CopyFromMemory(
+                        None,
+                        flow.frame.as_ptr().cast(),
+                        (4 * crate::flow::SIDE) as u32,
+                    )
+                    .is_err()
+            {
+                return false;
+            }
+            self.rt.DrawBitmap(
+                &*bmp,
+                Some(&rect((0., 0.), (w, h))),
+                alpha,
+                D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+                None,
+            );
+        }
+        true
     }
     fn art(&mut self, p: Point, size: f32, alpha: f32) -> bool {
         if let Some(art) = &self.cover {

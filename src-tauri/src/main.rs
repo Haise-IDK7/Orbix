@@ -46,6 +46,12 @@ unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
 }
 
 fn main() {
+    // The native room owns only a Win32 window. Bypass desktop hooks, the
+    // taskbar and the single-instance handshake for this explicit child mode.
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--orbix-native-room")) {
+        orbix_native::win::run();
+        return;
+    }
     diagnostics::install();
     unsafe {
         let _ = SetConsoleCtrlHandler(Some(ctrl_handler), true);
@@ -252,6 +258,7 @@ fn main() {
             spotify::spotify_track_state,
             spotify::spotify_set_liked,
             music::open_music_room,
+            music::open_classic_music_room,
             lockscreen::show_lock_screen,
             lockscreen::dismiss_lock_screen,
             lockscreen::lock_curtain_skipped,

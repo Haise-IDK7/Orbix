@@ -1,8 +1,8 @@
 //! Blocking OS and network calls run off the render thread.
-use orbix_native::{
+use crate::{
+    catalog::{self, Song},
     online::{self, Response},
     scene::Action,
-    score::{parse, Score},
 };
 use std::{
     ffi::c_void,
@@ -39,6 +39,9 @@ impl Drop for Handle {
     }
 }
 fn get(host: &str, path: &str) -> Response {
+    String::from_utf8(download(host, path)?).map_err(|_| "Respuesta no válida")
+}
+fn download(host: &str, path: &str) -> Result<Vec<u8>, &'static str> {
     const NETWORK: &str = "Servicio no disponible. Comprueba tu conexión";
     unsafe {
         let session = Handle::new(WinHttpOpen(
@@ -91,12 +94,12 @@ fn get(host: &str, path: &str) -> Response {
             if read == 0 {
                 break;
             }
-            if data.len() > 4 * 1024 * 1024 {
+            if data.len() + read as usize > 4 * 1024 * 1024 {
                 return Err("Respuesta demasiado grande");
             }
             data.extend_from_slice(&block[..read as usize])
         }
-        String::from_utf8(data).map_err(|_| "Respuesta no válida")
+        Ok(data)
     }
 }
 pub struct Snapshot {
@@ -118,9 +121,27 @@ fn cover(
         return Ok(Vec::new());
     }
     let decoder = BitmapDecoder::CreateAsync(&stream)?.get()?;
+    decode(&decoder)
+}
+fn decode(decoder: &BitmapDecoder) -> windows::core::Result<Vec<u8>> {
+    let (w, h) = (decoder.PixelWidth()?, decoder.PixelHeight()?);
+    if w == 0 || h == 0 || w.max(h) > 8192 {
+        return Ok(Vec::new());
+    }
+    let side = w.min(h).min(1600);
     let transform = BitmapTransform::new()?;
-    transform.SetScaledWidth(512)?;
-    transform.SetScaledHeight(512)?;
+    let width = w * side / w.min(h);
+    let height = h * side / w.min(h);
+    transform.SetScaledWidth(width)?;
+    transform.SetScaledHeight(height)?;
+    transform.SetBounds(BitmapBounds {
+        X: (width - side) / 2,
+        Y: (height - side) / 2,
+        Width: side,
+        Height: side,
+    })?;
+    transform.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
+
     let data = decoder
         .GetPixelDataTransformedAsync(
             BitmapPixelFormat::Bgra8,
@@ -131,6 +152,36 @@ fn cover(
         )?
         .get()?;
     Ok(data.DetachPixelData()?.to_vec())
+}
+fn hd_cover(song: &Song, live: impl Fn() -> bool) -> Option<Vec<u8>> {
+    use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+    let body = get("api.deezer.com", &song.query()).ok()?;
+    let url = song.art(&body).or_else(|| {
+        // YouTube may publish the uploader instead of the recording artist.
+        // Retry by title only when the recording length can disambiguate.
+        if !live() || song.artist.is_empty() || song.duration <= 0 {
+            return None;
+        }
+        let by_title = Song {
+            artist: String::new(),
+            ..song.clone()
+        };
+        by_title.art(&get("api.deezer.com", &by_title.query()).ok()?)
+    })?;
+    let (host, path) = url.strip_prefix("https://")?.split_once('/')?;
+    if !live() {
+        return None;
+    }
+    let bytes = download(host, &format!("/{path}")).ok()?;
+    let stream = InMemoryRandomAccessStream::new().ok()?;
+    let writer = DataWriter::CreateDataWriter(&stream).ok()?;
+    writer.WriteBytes(&bytes).ok()?;
+    writer.StoreAsync().ok()?.get().ok()?;
+    writer.DetachStream().ok()?;
+    stream.Seek(0).ok()?;
+    let decoder = BitmapDecoder::CreateAsync(&stream).ok()?.get().ok()?;
+    let pixels = decode(&decoder).ok()?;
+    (pixels.len() >= 800 * 800 * 4).then_some(pixels)
 }
 type Manager = GlobalSystemMediaTransportControlsSessionManager;
 type Session = GlobalSystemMediaTransportControlsSession;
@@ -207,21 +258,33 @@ fn control(s: &Session, a: Action) -> windows::core::Result<bool> {
 }
 pub enum Event {
     Media(Option<Snapshot>),
-    Lyrics(u64, Result<Score, &'static str>),
+    Art(u64, Vec<u8>),
+    Lyrics(u64, Result<catalog::Match, &'static str>),
     Translation(u64, Result<Vec<String>, &'static str>),
     Failed,
 }
 pub enum Job {
-    Lyrics(String, String, i64),
+    Lyrics(Song),
     Translation(Vec<String>, String),
 }
 pub struct Workers {
     pub events: Receiver<Event>,
     pub controls: SyncSender<Action>,
+    art_gen: Arc<AtomicU64>,
+    covers: Sender<(u64, Song)>,
     gen: Arc<AtomicU64>,
     jobs: Sender<(u64, Job)>,
 }
 impl Workers {
+    pub fn reset_cover(&self) {
+        self.art_gen.fetch_add(1, Ordering::Relaxed);
+    }
+    pub fn cover_id(&self) -> u64 {
+        self.art_gen.load(Ordering::Relaxed)
+    }
+    pub fn fetch_cover(&self, song: Song) {
+        let _ = self.covers.send((self.cover_id(), song));
+    }
     pub fn cancel(&self) {
         self.gen.fetch_add(1, Ordering::Relaxed);
     }
@@ -239,6 +302,24 @@ impl Workers {
         let gen = Arc::new(AtomicU64::new(0));
         let generation = gen.clone();
         let media = tx.clone();
+        let (covers, requests) = channel::<(u64, Song)>();
+        let art_gen = Arc::new(AtomicU64::new(0));
+        let current = art_gen.clone();
+        let art_tx = tx.clone();
+        thread::spawn(move || {
+            let _com = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
+            for (id, song) in requests {
+                let live = || id == current.load(Ordering::Relaxed);
+                if !live() {
+                    continue;
+                }
+                if let Some(pixels) = hd_cover(&song, live) {
+                    if live() && art_tx.send(Event::Art(id, pixels)).is_err() {
+                        break;
+                    }
+                }
+            }
+        });
         thread::spawn(move || {
             let _com = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
             let mut manager = None;
@@ -302,10 +383,7 @@ impl Workers {
                     continue;
                 }
                 let event = match job {
-                    Job::Lyrics(t, a, d) => Event::Lyrics(
-                        id,
-                        online::lyrics(&t, &a, d, request).map(|raw| parse(&raw, d)),
-                    ),
+                    Job::Lyrics(song) => Event::Lyrics(id, catalog::search(&song, request)),
                     Job::Translation(lines, lang) => {
                         Event::Translation(id, online::translate(&lines, &lang, request))
                     }
@@ -319,6 +397,8 @@ impl Workers {
             events,
             controls,
             gen,
+            art_gen,
+            covers,
             jobs,
         }
     }

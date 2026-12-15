@@ -1,6 +1,6 @@
 mod paint;
 mod work;
-use orbix_native::{
+use crate::{
     scene::{self, Action, Canvas, View, LANG},
     score::{parse, Score},
     Clock, DEMO,
@@ -112,6 +112,7 @@ impl App {
     }
     fn reset(&mut self) {
         self.reset_lyrics();
+        self.workers.reset_cover();
         self.pixels.clear();
         self.paint = None;
         self.clock = Clock::default();
@@ -142,12 +143,21 @@ impl App {
                         self.app = m.app;
                         self.title = m.title;
                         self.artist = m.artist;
-                        self.message = "Buscando letra en LRCLIB…".into();
-                        self.workers.submit(Job::Lyrics(
-                            self.title.clone(),
-                            self.artist.clone(),
-                            m.duration,
-                        ));
+                        self.message = "Buscando letras sincronizadas…".into();
+                        let song = crate::catalog::Song::new(&self.title, &self.artist, m.duration);
+                        let browser = [
+                            "chrome", "firefox", "edge", "youtube", "brave", "opera", "vivaldi",
+                            "browser",
+                        ]
+                        .iter()
+                        .any(|key| self.app.to_lowercase().contains(key));
+                        if browser
+                            || song.title != self.title
+                            || m.art.as_ref().is_none_or(|v| v.len() < 1000 * 1000 * 4)
+                        {
+                            self.workers.fetch_cover(song.clone());
+                        }
+                        self.workers.submit(Job::Lyrics(song));
                         self.dirty = true;
                     }
                     if let Some(pixels) = m.art {
@@ -166,11 +176,25 @@ impl App {
                     self.reset();
                     self.dirty = true
                 }
+                Event::Art(id, pixels) if id == self.workers.cover_id() && !self.demo => {
+                    self.pixels = pixels;
+                    self.paint = None;
+                    self.dirty = true;
+                }
                 Event::Lyrics(id, r) if id == self.workers.current() => {
                     match r {
-                        Ok(s) if !s.words.is_empty() => {
-                            self.score = s;
-                            self.message.clear()
+                        Ok(s) if !s.score.words.is_empty() => {
+                            self.score = s.score;
+                            self.message = format!(
+                                "{}  ·  {}",
+                                s.source,
+                                if self.score.estimated {
+                                    "Ritmo estimado"
+                                } else {
+                                    "Tiempos por palabra"
+                                }
+                            );
+                            self.last_input = now
                         }
                         Ok(_) => self.message = "Sin tiempos válidos. Arrastra un .lrc".into(),
                         Err(e) => self.message = e.into(),
@@ -434,6 +458,30 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
         _ => DefWindowProcW(h, m, w, l),
     }
 }
+// Scope the Windows timer request to moving full-screen content.
+#[derive(Default)]
+struct Precision(bool);
+impl Precision {
+    fn set(&mut self, enabled: bool) {
+        use windows::Win32::Media::{timeBeginPeriod, timeEndPeriod};
+        if self.0 == enabled {
+            return;
+        }
+        unsafe {
+            if enabled {
+                self.0 = timeBeginPeriod(1) == 0
+            } else {
+                timeEndPeriod(1);
+                self.0 = false
+            }
+        }
+    }
+}
+impl Drop for Precision {
+    fn drop(&mut self) {
+        self.set(false)
+    }
+}
 unsafe fn launch() -> Result<()> {
     let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     let instance = HINSTANCE(GetModuleHandleW(None)?.0);
@@ -475,7 +523,9 @@ unsafe fn launch() -> Result<()> {
         app.demo(0)
     }
     let mut msg = MSG::default();
-    let mut last = -1000;
+    let mut precision = Precision::default();
+    let mut deadline = 0u64;
+    let mut period = 0u64;
     let mut retries = 0;
     loop {
         let now = start.elapsed().as_millis() as i64;
@@ -539,20 +589,29 @@ unsafe fn launch() -> Result<()> {
         }
         app.update(now);
         if IsIconic(h).as_bool() {
+            precision.set(false);
             let _ = MsgWaitForMultipleObjectsEx(None, 250, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             continue;
         }
+        // Pace against absolute monotonic deadlines, never sleep an entire
+        // extra frame after EndDraw. Drop missed slots instead of bursting.
+        let us = start.elapsed().as_micros() as u64;
         let interval = if !app.clock.playing {
-            1000
+            1_000_000
         } else if app.mini {
-            100
+            100_000
         } else if app.reduced {
-            33
+            33_333
         } else {
-            16
+            16_667
         };
-        if now - last >= interval || (app.dirty && now - last >= 15) {
-            if let Err(e) = app.render(h, now) {
+        precision.set(interval == 16_667);
+        if period != interval {
+            period = interval;
+            deadline = us;
+        }
+        if us >= deadline || (app.dirty && interval > 33_333) {
+            if let Err(e) = app.render(h, (us / 1000) as i64) {
                 app.paint = None;
                 retries += 1;
                 if retries > 3 {
@@ -561,11 +620,13 @@ unsafe fn launch() -> Result<()> {
             } else {
                 retries = 0
             }
-            last = now;
+            deadline = crate::next_deadline(deadline, us, interval);
         }
-        let remaining = (last + interval - start.elapsed().as_millis() as i64).clamp(0, 75);
-        let _ =
-            MsgWaitForMultipleObjectsEx(None, remaining as u32, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        let remaining = deadline
+            .saturating_sub(start.elapsed().as_micros() as u64)
+            .div_ceil(1000)
+            .min(75) as u32;
+        let _ = MsgWaitForMultipleObjectsEx(None, remaining, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
     }
 }
 pub fn run() {

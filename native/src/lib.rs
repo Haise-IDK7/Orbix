@@ -54,3 +54,24 @@ fn sparse_clock_seek_pause_and_speed() {
     c.sync(9000, 1200, true, 1.0);
     assert_eq!(c.position(9000), 1200);
 }
+pub mod catalog;
+pub mod timed;
+
+pub mod flow;
+#[cfg(windows)]
+pub mod win;
+pub fn next_deadline(due: u64, now: u64, period: u64) -> u64 {
+    if due > now {
+        return due;
+    }
+    due + ((now - due) / period + 1) * period
+}
+#[test]
+fn pacing_recovers_without_drift() {
+    let mut due = 0;
+    for _ in 0..60 {
+        due = next_deadline(due, due + 850, 16667)
+    }
+    assert_eq!(due, 1000020);
+    assert_eq!(next_deadline(0, 42000, 16667), 50001);
+}

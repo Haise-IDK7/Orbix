@@ -6,6 +6,9 @@ pub trait Canvas {
     fn fill(&mut self, p: Point, size: Point, r: f32, color: u32, alpha: f32);
     fn stroke(&mut self, a: Point, b: Point, width: f32, alpha: f32);
     fn glow(&mut self, p: Point, r: f32, index: usize, opacity: f32);
+    fn flow(&mut self, _w: f32, _h: f32, _t: f32, _alpha: f32) -> bool {
+        false
+    }
     fn art(&mut self, p: Point, size: f32, alpha: f32) -> bool;
     fn measure(&mut self, text: &str, size: f32, bold: bool) -> f32;
     fn text(&mut self, text: &str, p: Point, size: f32, bold: bool, alpha: f32, reveal: f32);
@@ -151,23 +154,43 @@ fn environment(c: &mut impl Canvas, w: f32, h: f32, t: f32, edge: bool, mode: us
     let m = w.max(h);
     c.fill((0., 0.), (w, h), 0., 0x0c0b19, 1.);
     if mode != 0 {
-        let side = m * (1.10 + 0.045 * (t * 0.31).sin());
+        let side = m * (1.045 + 0.023 * (t * 0.31).sin());
         c.art(
             (
-                (w - side) * 0.5 + 0.02 * m * (t * 0.21).sin(),
+                (w - side) * 0.5 + 0.01 * m * (t * 0.21).sin(),
                 (h - side) * 0.5,
             ),
             side,
-            0.59,
+            0.96,
         );
     }
+    let fluid = c.flow(
+        w,
+        h,
+        t,
+        if mode == 0 {
+            0.87
+        } else {
+            0.18 + 0.11 * (t * 0.68).sin()
+        },
+    );
     for (i, (x, y)) in [(0.18, 0.08), (0.91, 0.42), (0.3, 1.0)].iter().enumerate() {
         let u = t * 0.25 + i as f32 * 2.;
         c.glow(
             ((x + u.cos() * 0.18) * w, (y + u.sin() * 0.21) * h),
             m * 0.77,
             i,
-            if mode == 0 { 0.92 } else { 0.62 },
+            if fluid {
+                if mode == 0 {
+                    0.36
+                } else {
+                    0.18
+                }
+            } else if mode == 0 {
+                0.92
+            } else {
+                0.62
+            },
         );
     }
     c.fill((0., 0.), (w, h), 0., 0x080618, 0.32);
@@ -189,11 +212,11 @@ fn environment(c: &mut impl Canvas, w: f32, h: f32, t: f32, edge: bool, mode: us
         for i in 0..2 {
             let d = len * (t * 0.069 + i as f32 * 0.5);
             let wide = 1. + 0.24 * (t * 2.).sin();
-            for j in -40..40 {
-                let a = 1. - (j as f32 / 40.).abs();
-                let pos = d + j as f32 * 10. * wide;
+            for j in -16..16 {
+                let a = 1. - (j as f32 / 16.).abs();
+                let pos = d + j as f32 * 25. * wide;
                 let from = point(pos, w, h);
-                let to = point(pos + 10. * wide, w, h);
+                let to = point(pos + 25. * wide, w, h);
                 for (width, opacity) in [(30., 0.035), (12., 0.09), (3.5, 0.94)] {
                     c.stroke(from, to, width * a * wide, opacity * a)
                 }

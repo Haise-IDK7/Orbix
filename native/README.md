@@ -4,6 +4,8 @@ Esta edición portátil se centra en la música. Usa Rust, Win32, Direct2D y Dir
 
 ## Probar la sala
 
+Desde la aplicación completa, abre el modo música desde la isla o desde Ajustes → Música. Se inicia la misma sala en un proceso independiente. La opción «Open classic» conserva la sala anterior y sus ajustes. También puedes usar el ejecutable portátil.
+
 Abre el ejecutable en Windows 10 versión 1809 o posterior, o Windows 11. Reproduce una canción en una aplicación que publique su sesión multimedia en Windows. Mueve el ratón para mostrar los controles. La ventana ocupa el monitor principal. Pulsa **M** para convertirla en una pequeña barra superior siempre visible. Pulsa **Esc** para salir.
 
 Para probar sin reproductor, pulsa **D**. La demo visual de 29 segundos tiene marcas por palabra y traducción española integrada. No reproduce audio. Pulsa **T** y cambia de vista con **1** a **4**.
@@ -27,7 +29,9 @@ Para probar sin reproductor, pulsa **D**. La demo visual de 29 segundos tiene ma
 
 ## Letra y privacidad
 
-El programa lee la sesión multimedia actual mediante GSMTC. La precisión depende de la posición publicada por el reproductor. El título y el artista se consultan en [LRCLIB](https://lrclib.net). La portada se toma de Windows. Los datos de la canción se conservan en memoria durante la sesión.
+El programa lee la sesión multimedia actual mediante GSMTC. La precisión depende de la posición publicada por el reproductor. La sala consulta título, artista y duración en [Better Lyrics](https://docs.betterlyrics.org/docs/providers), [Unison](https://docs.betterlyrics.org/unison), QQ mediante Better Lyrics y [LRCLIB](https://lrclib.net). Se prioriza una coincidencia con tiempos por palabra de TTML o QRC. Se usa LRC por línea cuando faltan marcas detalladas. Estos servicios pueden variar en cobertura y disponibilidad.
+
+Se toma la portada inicial de Windows. Para navegadores, metadatos de vídeo o portadas pequeñas se consulta Deezer con título y artista, y se contrasta la duración. Si la búsqueda falla, la sala intenta identificar la grabación solo por título cuando conoce la duración. Una portada ambigua puede seguir siendo la del navegador. No se envía audio. Los datos de la canción se conservan en memoria durante la sesión.
 
 Arrastra un archivo .lrc en UTF-8 de hasta 512 KB para reemplazar la letra de la pista actual. Sin sesión activa se abre una vista previa silenciosa. Los tiempos entre corchetes fijan el inicio de cada línea. Las etiquetas entre signos angulares fijan las palabras, como en [demo.lrc](demo.lrc). Cuando solo hay marcas por línea, Orbix distribuye el intervalo según la longitud de cada palabra y muestra «Ritmo estimado». Las pausas largas y las interpretaciones en vivo pueden necesitar un LRC mejor alineado.
 
@@ -49,8 +53,8 @@ El icono se toma de la edición clásica si se dispone del compilador de recurso
 
 ## Comprobar el rendimiento
 
-El dibujo se programa a intervalos de 16 ms en reproducción, 33 ms con movimiento reducido, 100 ms en modo compacto y 1 s en pausa. Los eventos pueden provocar actualizaciones adicionales. Se omite el dibujo al minimizar. El motor conserva la portada a 512 × 512 y limita la caché de diseños de texto a 384 entradas por peso. La red y la lectura de Windows se ejecutan en hilos separados.
+El dibujo usa plazos absolutos de 16,667 ms con objetivo de 60 FPS en reproducción, 33 ms con movimiento reducido, 100 ms en modo compacto y 1 s en pausa. Los eventos pueden provocar actualizaciones adicionales. Se omite el dibujo al minimizar. El motor conserva hasta 1600 × 1600 píxeles de la portada, usa una textura aparte de 48 × 48 para el desenfoque fluido y limita la caché de diseños de texto a 384 entradas por peso. La red y la lectura de Windows se ejecutan en hilos separados.
 
 Para comparar versiones, usa el mismo reproductor, pista, resolución y monitor durante al menos un minuto después del calentamiento. Mide cada versión por separado. En la edición clásica incluye los procesos WebView asociados. **P** cuenta los fotogramas dibujados por Orbix y muestra el conjunto de trabajo del proceso en MiB. No mide la memoria de la GPU ni confirma la frecuencia efectiva del monitor. Registra también cambios de pista, pausas, búsqueda, cierre y reapertura.
 
-La edición nativa no modifica la barra de tareas. El dock general, bloqueo, widgets, ajustes del escritorio, traducción mediante Azure y otras utilidades siguen en la edición clásica. Esta versión usa la sesión actual del sistema, sin iniciar sesión en Spotify. Las preferencias de esta vista duran hasta cerrarla.
+La sala nativa por sí sola no modifica la barra de tareas. El indicador P mide solo el proceso de la sala, incluso al abrirla desde la edición completa. El dock general, bloqueo, widgets, ajustes del escritorio, traducción mediante Azure y otras utilidades siguen en la edición clásica. Esta versión usa la sesión actual del sistema, sin iniciar sesión en Spotify. Las preferencias de esta vista duran hasta cerrarla.
