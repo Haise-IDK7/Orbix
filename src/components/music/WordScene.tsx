@@ -4,6 +4,7 @@ import type { LyricLine } from "../lyrics/lrc";
 import { wordScore, type SungWord } from "./wordScore";
 import { playbackPosition, useWordIndex, type Playback } from "./playback";
 
+import type { LyricTransition } from "./preferences";
 import { StarCanvas } from "./StarCanvas";
 
 function FocusWords({ words, active }: { words: SungWord[]; active: number }) {
@@ -132,13 +133,14 @@ function Karaoke({
 }
 
 interface Props {
+ transition: LyricTransition;
 	scene: "constellation" | "focus" | "karaoke";
 	lines: LyricLine[];
 	index: number;
 	media: Playback;
 	translated?: string[];
 }
-export function WordScene({ scene, lines, index, media, translated }: Props) {
+export function WordScene({ transition, scene, lines, index, media, translated }: Props) {
 	const words = useMemo(() => wordScore(lines, media.duration_ms), [lines, media.duration_ms]);
 	const active = useWordIndex(words, media);
 	if (scene === "karaoke")
@@ -147,6 +149,6 @@ export function WordScene({ scene, lines, index, media, translated }: Props) {
 		);
 	if (!words[active] || words[active].line !== index) return null;
 	if (scene === "constellation")
-		return <StarCanvas words={words} active={active} playing={media.is_playing} />;
+		return <StarCanvas transition={transition} words={words} active={active} playing={media.is_playing} />;
 	return <FocusWords words={words} active={active} />;
 }

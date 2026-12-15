@@ -19,6 +19,7 @@ function Fixture() {
 	return (
 		<main
 			className="music-room scene-constellation motion-liquid"
+            data-ambient-motion="on" data-playing="true"
 			style={
 				{
 					"--face": "sans-serif",

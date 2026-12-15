@@ -1,6 +1,6 @@
 // Run against the PR's Vite server in an isolated Edge profile.
 import { spawn } from "node:child_process";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -85,6 +85,47 @@ try {
 	console.log("Music preview sample", JSON.stringify(stats));
 	if (!stats.advanced || stats.travel < 5 || stats.draws < 10)
 		throw Error("Scene stopped advancing");
+
+    let id = 10;
+    async function call(method, params) {
+        const request = id++;
+        const reply = new Promise((resolve,reject)=>{
+            socket.onmessage = ({data})=>{
+                const msg=JSON.parse(data);
+                if(msg.id!==request)return;
+                if(msg.error || msg.result?.exceptionDetails)reject(Error(JSON.stringify(msg)));
+                else resolve(msg.result);
+            };
+        });
+        socket.send(JSON.stringify({id:request,method,params}));
+        return reply;
+    }
+    const evaluate = expression => call("Runtime.evaluate",{expression, returnByValue:true});
+    await evaluate(`document.querySelector(".star-canvas").style.visibility="hidden";
+        document.getAnimations().filter(a=>a instanceof CSSAnimation).forEach(a=>a.pause());
+        document.querySelector(".album-frame").pauseAnimations();`);
+    async function snapshot(name) {
+        await delay(150);
+        const {data}=await call("Page.captureScreenshot",{format:"png"});
+        await writeFile(join(tmpdir(), name+".png"),Buffer.from(data,"base64"));
+    }
+    await evaluate('document.querySelector(".album-frame").setCurrentTime(.65)');
+    await snapshot("orbix-edge-a");
+    await evaluate('document.querySelector(".album-frame").setCurrentTime(2.65)');
+    await snapshot("orbix-edge-b");
+    await evaluate('document.querySelector(".album-frame").style.visibility="hidden"');
+    await snapshot("orbix-background-a");
+    await evaluate('document.querySelector(".ambient-silhouette").getAnimations()[0].currentTime=7500');
+    await snapshot("orbix-background-b");
+    const transitions=await evaluate(`(()=>{
+        const room=document.querySelector("main"), line=document.createElement("div");
+        line.className="room-line";line.textContent="Lyrics";room.append(line);
+        return ["rise","fade","slide","zoom","focus","sweep"].every(key=>{
+            room.dataset.transition=key;
+            return line.getAnimations().some(a=>a.animationName==="lyric-"+key);
+        });
+    })()`);
+    if(!transitions.result.value) throw Error("Missing lyric transition");
 } finally {
 	socket?.close();
 	browser.kill();

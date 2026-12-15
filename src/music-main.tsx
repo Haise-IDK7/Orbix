@@ -181,7 +181,9 @@ function MusicRoom() {
 			ref={root}
 			className={`music-room scene-${p.scene} motion-${p.motion}`}
 			data-playing={!!media?.is_playing}
-			data-clock={p.clock}
+			data-ambient-motion={p.ambientMotion}
+            data-transition={p.transition}
+            data-clock={p.clock}
 			data-glass={p.glass}
 			data-record={p.record}
 			style={
@@ -296,6 +298,7 @@ function MusicRoom() {
 						<WordScene
 							key={p.scene}
 							scene={p.scene}
+                            transition={p.transition}
 							lines={lyrics.lines}
 							index={index}
 							media={{ ...media, position_ms: media.position_ms + p.offset }}
