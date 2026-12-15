@@ -1,5 +1,5 @@
 //! Parse once per track. The hot path performs two binary searches and no allocation.
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub struct Word {
     pub text: String,
     pub start: i64,
@@ -7,14 +7,14 @@ pub struct Word {
     pub line: usize,
     pub run: usize,
 }
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub struct Line {
     pub text: String,
     pub start: i64,
     pub first: usize,
     pub count: usize,
 }
-#[derive(Default, Debug)]
+#[derive(Default, Debug, serde::Serialize)]
 pub struct Score {
     pub lines: Vec<Line>,
     pub words: Vec<Word>,

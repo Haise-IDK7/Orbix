@@ -4,7 +4,7 @@ Esta edición portátil se centra en la música. Usa Rust, Win32, Direct2D y Dir
 
 ## Probar la sala
 
-Desde la aplicación completa, abre el modo música desde la isla o desde Ajustes → Música. Se inicia la misma sala en un proceso independiente. La opción «Open classic» conserva la sala anterior y sus ajustes. También puedes usar el ejecutable portátil.
+La isla y Ajustes → Música abren la interfaz clásica personalizable con el motor de búsqueda y sincronización de Rust. Consulta [los controles de la aplicación completa](../SETTINGS.md#full-screen-music-mode). Para usar la vista independiente descrita aquí, ejecuta el portátil o inicia `orbix.exe --orbix-native-room`.
 
 Abre el ejecutable en Windows 10 versión 1809 o posterior, o Windows 11. Reproduce una canción en una aplicación que publique su sesión multimedia en Windows. Mueve el ratón para mostrar los controles. La ventana ocupa el monitor principal. Pulsa **M** para convertirla en una pequeña barra superior siempre visible. Pulsa **Esc** para salir.
 

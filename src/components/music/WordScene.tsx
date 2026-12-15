@@ -7,13 +7,23 @@ import { playbackPosition, useWordIndex, type Playback } from "./playback";
 import type { LyricTransition } from "./preferences";
 import { StarCanvas } from "./StarCanvas";
 
-function FocusWords({ words, active }: { words: SungWord[]; active: number }) {
-	const reduced = useReducedMotion();
+function FocusWords({
+	words,
+	active,
+	impulse,
+	instant
+}: {
+	words: SungWord[];
+	active: number;
+	impulse: boolean;
+	instant: boolean;
+}) {
+	const reduced = useReducedMotion() || instant;
 	const current = words[active];
 	// Each word keeps its DOM identity while moving from preview to lead to history.
-	const visible = [active - 1, active, active + 1].filter(
-		(i) => words[i]?.runStart === current.runStart
-	);
+	const visible = (
+		impulse ? [active - 2, active - 1, active] : [active - 1, active, active + 1]
+	).filter((i) => words[i]?.runStart === current.runStart);
 	return (
 		<div className="word-focus" aria-label={current.text}>
 			<div className="focus-pulse">
@@ -28,21 +38,33 @@ function FocusWords({ words, active }: { words: SungWord[]; active: number }) {
 								aria-hidden={role !== 0}
 								initial={{
 									opacity: 0,
-									y: "1.6em",
-									scale: 0.42,
+									y: impulse ? "1.1em" : "1.6em",
+									x: impulse ? (i % 2 ? "-1.3em" : "1.3em") : "0em",
+									scale: impulse ? 1.32 : 0.42,
 									filter: reduced ? "none" : "blur(6px)"
 								}}
 								animate={{
-									opacity: role === 0 ? 1 : role < 0 ? 0.48 : 0.76,
-									y: role === 0 ? "0em" : role < 0 ? "-1.05em" : "1.12em",
-									x: role === 0 ? "0em" : role < 0 ? "-.38em" : ".44em",
-                                    rotate: reduced ? 0 : role * -3,
-									scale: role === 0 ? 1 : role < 0 ? 0.3 : 0.38,
-									filter: reduced || role === 0 ? "blur(0px)" : role > 0 ? "blur(2px)" : "blur(.6px)"
+									opacity: role === 0 ? 1 : role === -2 ? 0.28 : role < 0 ? 0.48 : 0.76,
+									y: role === 0 ? "0em" : role === -2 ? "-1.44em" : role < 0 ? "-.94em" : "1.12em",
+									x:
+										role === 0
+											? "0em"
+											: impulse
+												? i % 2
+													? ".64em"
+													: "-.64em"
+												: role < 0
+													? "-.38em"
+													: ".44em",
+									rotate: reduced ? 0 : role * -3,
+									scale:
+										role === 0 ? 1 : role === -2 ? 0.27 : impulse ? 0.49 : role < 0 ? 0.3 : 0.38,
+									filter:
+										reduced || role === 0 ? "blur(0px)" : role > 0 ? "blur(2px)" : "blur(.6px)"
 								}}
 								exit={{
 									opacity: 0,
-									y: "-1.6em",
+									y: "-1.8em",
 									scale: 0.24,
 									filter: reduced ? "none" : "blur(6px)"
 								}}
@@ -63,19 +85,23 @@ function FocusWords({ words, active }: { words: SungWord[]; active: number }) {
 }
 
 function Karaoke({
+	album,
+	instant,
 	words,
 	lines,
 	index,
 	clock,
 	translated
 }: {
+	album: boolean;
+	instant: boolean;
 	words: SungWord[];
 	lines: LyricLine[];
 	index: number;
 	clock: Playback;
 	translated?: string[];
 }) {
-	const reduced = useReducedMotion();
+	const reduced = useReducedMotion() || instant;
 	const box = useRef<HTMLDivElement>(null);
 	const lineWords = useMemo(() => words.filter((w) => w.line === index), [words, index]);
 	useLayoutEffect(() => {
@@ -85,13 +111,16 @@ function Karaoke({
 			const time = playbackPosition(clock);
 			lineWords.forEach((w, i) => {
 				const end =
+					w.endMs ??
 					lineWords[i + 1]?.timeMs ??
 					lines[index + 1]?.timeMs ??
 					(clock.duration_ms || w.timeMs + 2000);
 				const fill = Math.max(0, Math.min(1, (time - w.timeMs) / Math.max(1, end - w.timeMs)));
-				spans[i]?.style.setProperty("--fill", fill * 100 + "%");
+				const percent = fill * 100 + "%";
+				if (spans[i] && spans[i].style.getPropertyValue("--fill") !== percent)
+					spans[i].style.setProperty("--fill", percent);
 				const active = String(time >= w.timeMs && time < end);
-                if (spans[i]?.dataset.active !== active) spans[i]?.setAttribute("data-active", active);
+				if (spans[i]?.dataset.active !== active) spans[i]?.setAttribute("data-active", active);
 			});
 			if (clock.is_playing) frame = requestAnimationFrame(tick);
 		};
@@ -108,6 +137,13 @@ function Karaoke({
 	]);
 	return (
 		<div className="karaoke-stage">
+			{album && (
+				<div className="album-history" aria-hidden="true">
+					{[index - 2, index - 1].map((i) => (
+						<div key={i}>{lines[i]?.text}</div>
+					))}
+				</div>
+			)}
 			<AnimatePresence initial={false} mode="sync">
 				<motion.div
 					key={index}
@@ -127,28 +163,71 @@ function Karaoke({
 					{translated?.[index] && <div className="karaoke-translation">{translated[index]}</div>}
 				</motion.div>
 			</AnimatePresence>
-			<div className="room-next">{lines[index + 1]?.text}</div>
+			<div className="room-next" key={"next" + index}>
+				{lines[index + 1]?.text}
+			</div>
+			{album && <div className="album-after">{lines[index + 2]?.text}</div>}
 		</div>
 	);
 }
 
 interface Props {
- transition: LyricTransition;
-	scene: "constellation" | "focus" | "karaoke";
+	transition: LyricTransition;
+	scene: "constellation" | "focus" | "karaoke" | "album" | "impulse";
+	appearance: string;
 	lines: LyricLine[];
 	index: number;
 	media: Playback;
 	translated?: string[];
 }
-export function WordScene({ transition, scene, lines, index, media, translated }: Props) {
-	const words = useMemo(() => wordScore(lines, media.duration_ms), [lines, media.duration_ms]);
-	const active = useWordIndex(words, media);
-	if (scene === "karaoke")
+export function WordScene(props: Props) {
+	const words = useMemo(
+		() => wordScore(props.lines, props.media.duration_ms),
+		[props.lines, props.media.duration_ms]
+	);
+	if (props.scene === "karaoke" || props.scene === "album") {
+		const { lines, index, media, translated, scene, transition } = props;
 		return (
-			<Karaoke words={words} lines={lines} index={index} clock={media} translated={translated} />
+			<Karaoke
+				key={scene}
+				words={words}
+				lines={lines}
+				index={index}
+				clock={media}
+				translated={translated}
+				instant={transition === "none"}
+				album={scene === "album"}
+			/>
 		);
+	}
+	return <MotionWords {...props} words={words} />;
+}
+function MotionWords({
+	transition,
+	scene,
+	index,
+	media,
+	appearance,
+	words
+}: Props & { words: SungWord[] }) {
+	const active = useWordIndex(words, media);
 	if (!words[active] || words[active].line !== index) return null;
 	if (scene === "constellation")
-		return <StarCanvas transition={transition} words={words} active={active} playing={media.is_playing} />;
-	return <FocusWords words={words} active={active} />;
+		return (
+			<StarCanvas
+				appearance={appearance}
+				transition={transition}
+				words={words}
+				active={active}
+				playing={media.is_playing}
+			/>
+		);
+	return (
+		<FocusWords
+			words={words}
+			active={active}
+			impulse={scene === "impulse"}
+			instant={transition === "none"}
+		/>
+	);
 }

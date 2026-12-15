@@ -6,7 +6,13 @@ const time = (ms: number) => {
 	const seconds = Math.floor(Math.max(0, ms) / 1000);
 	return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 };
-export function SeekBar({ media }: { media: Playback & { seek_enabled: boolean } }) {
+export function SeekBar({
+	media,
+	seek
+}: {
+	media: Playback & { seek_enabled: boolean };
+	seek?: (ms: number) => void;
+}) {
 	const [position, setPosition] = useState(() => playbackPosition(media));
 	const [error, setError] = useState("");
 	const dragging = useRef(false);
@@ -31,7 +37,8 @@ export function SeekBar({ media }: { media: Playback & { seek_enabled: boolean }
 		setError("");
 		pending.current = { sentAt: Date.now(), anchor: media.position_updated_at };
 		try {
-			await invoke("media_seek", { positionMs: target });
+			if (seek) seek(target);
+			else await invoke("media_seek", { positionMs: target });
 		} catch {
 			pending.current = null;
 			setPosition(playbackPosition(latest.current));

@@ -1,7 +1,7 @@
 export interface LyricLine {
 	timeMs: number;
 	text: string;
-	words?: { timeMs: number; text: string }[];
+	words?: { timeMs: number; endMs?: number; text: string }[];
 }
 
 const TIMESTAMP = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/y;
@@ -43,11 +43,20 @@ export function parseLrc(lrc: string): LyricLine[] {
 		const text = body.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, "").trim();
 		for (const t of stamps) {
 			const timeMs = Math.max(0, t - offsetMs);
-			const words = tags.map((tag, i) => ({
-				timeMs: Math.max(0, Number(tag[1]) * 60000 + Number(tag[2]) * 1000
-					+ Number((tag[3] ?? "").padEnd(3, "0")) + t - stamps[0] - offsetMs),
-				text: body.slice(tag.index! + tag[0].length, tags[i + 1]?.index).trim()
-			})).filter(word => word.text);
+			const words = tags
+				.map((tag, i) => ({
+					timeMs: Math.max(
+						0,
+						Number(tag[1]) * 60000 +
+							Number(tag[2]) * 1000 +
+							Number((tag[3] ?? "").padEnd(3, "0")) +
+							t -
+							stamps[0] -
+							offsetMs
+					),
+					text: body.slice(tag.index! + tag[0].length, tags[i + 1]?.index).trim()
+				}))
+				.filter((word) => word.text);
 			const complete = tags.length > 0 && !body.slice(0, tags[0].index).trim();
 			lines.push(complete && words.length ? { timeMs, text, words } : { timeMs, text });
 		}

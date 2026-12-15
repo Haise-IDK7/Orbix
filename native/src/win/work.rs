@@ -153,8 +153,22 @@ fn decode(decoder: &BitmapDecoder) -> windows::core::Result<Vec<u8>> {
         .get()?;
     Ok(data.DetachPixelData()?.to_vec())
 }
-fn hd_cover(song: &Song, live: impl Fn() -> bool) -> Option<Vec<u8>> {
-    use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+pub fn search_song(
+    song: &Song,
+    live: impl Fn() -> bool + Sync,
+) -> Result<catalog::Match, &'static str> {
+    catalog::search(song, |host, path| {
+        if live() {
+            get(host, path)
+        } else {
+            Err("Cancelled")
+        }
+    })
+}
+
+// Return the original, bounded JPEG for WebView2. The standalone renderer
+// decodes the same bytes with Windows Imaging instead of crossing IPC.
+pub fn cover_bytes(song: &Song, live: impl Fn() -> bool) -> Option<Vec<u8>> {
     let body = get("api.deezer.com", &song.query()).ok()?;
     let url = song.art(&body).or_else(|| {
         // YouTube may publish the uploader instead of the recording artist.
@@ -173,6 +187,11 @@ fn hd_cover(song: &Song, live: impl Fn() -> bool) -> Option<Vec<u8>> {
         return None;
     }
     let bytes = download(host, &format!("/{path}")).ok()?;
+    (bytes.starts_with(&[0xff, 0xd8, 0xff]) && live()).then_some(bytes)
+}
+fn hd_cover(song: &Song, live: impl Fn() -> bool) -> Option<Vec<u8>> {
+    use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+    let bytes = cover_bytes(song, live)?;
     let stream = InMemoryRandomAccessStream::new().ok()?;
     let writer = DataWriter::CreateDataWriter(&stream).ok()?;
     writer.WriteBytes(&bytes).ok()?;

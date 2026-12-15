@@ -59,7 +59,9 @@ The standard Windows desktop shell has remained largely static for decades:
 
 ---
 
-## Orbix Native for Windows
+## Music on Windows
+
+Open **Settings → Music** or expand the notch player to use the classic interface with the Rust lyrics and artwork services. Both settings panels share the same [music preferences](SETTINGS.md#full-screen-music-mode). Press **D** to preview the seven lyric styles with a silent demo.
 
 [Try the standalone Rust music room](native/README.md) with word-level karaoke, translation, animated lyrics and a compact player. Run `cargo run --release --locked --manifest-path native/Cargo.toml -- --demo` on Windows to preview it. The classic desktop app remains available below.
 

@@ -139,6 +139,7 @@ impl Song {
         Some(first.1.into())
     }
 }
+#[derive(serde::Serialize)]
 pub struct Match {
     pub score: Score,
     pub source: &'static str,

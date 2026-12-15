@@ -13,29 +13,21 @@ export function MusicTab() {
 			<div className="setting-group">
 				<SettingRow
 					icon={Music2}
-					label="Orbix Native · 60 FPS"
-					desc={error || "HD artwork and word-synced lyrics. Press P for frame rate, T to translate."}
+					label="Modo música"
+					desc={
+						error ||
+						"Portada HD y letras sincronizadas. Puedes ajustar el diseño sin salir de la canción."
+					}
 				>
 					<button
 						className="settings-chip"
 						onClick={() => {
 							setError("");
-							invoke("open_music_room").catch(() =>
-								setError("Couldn’t open Music Mode. Try again.")
-							);
+							invoke("open_music_room").catch(() => setError("No se pudo abrir el modo música."));
 						}}
 					>
-						Open
+						Abrir
 					</button>
-				</SettingRow>
-				<SettingRow
-					icon={Music2}
-					label="Classic Music Mode"
-					desc="Use the WebView room with the appearance settings below"
-				>
-					<button className="settings-chip" onClick={() =>
-						invoke("open_classic_music_room").catch(() => setError("Couldn’t open Classic Music Mode."))
-					}>Open classic</button>
 				</SettingRow>
 			</div>
 			<MusicControls p={p} />

@@ -1,0 +1,375 @@
+/* The room and the settings window share the same preference keys. */
+.room-panel .room-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+.room-panel .room-actions button,
+.room-actions label {
+	display: inline-flex;
+	position: relative;
+	justify-content: center;
+	align-items: center;
+	font:
+		550 12px/1.3 "Segoe UI",
+		sans-serif;
+	border-radius: 10px;
+	color: white;
+	border: 1px solid #ffffff25;
+	background: #ffffff0e;
+	padding: 7px 10px;
+	width: auto;
+	height: auto;
+	cursor: pointer;
+}
+.room-panel .room-actions button:hover,
+.room-panel .room-actions label:hover,
+.room-panel .room-actions button[aria-pressed="true"] {
+	background: #ffffff26;
+}
+.room-actions input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+.room-actions label:focus-within {
+	outline: 2px solid white;
+}
+.music-source {
+	font-size: 12px;
+	color: #e5def3;
+	margin: 0 0 13px;
+}
+.room-stats {
+	position: absolute;
+	z-index: 4;
+	left: 22px;
+	top: 25px;
+	padding: 8px 12px;
+	border-radius: 14px;
+	background: #090817aa;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+.room-line,
+.focus-word,
+.room-karaoke,
+.room-reading button,
+.star-canvas {
+	font-weight: var(--weight, 800);
+}
+.room-line,
+.focus-word.lead,
+.room-reading .current,
+.star-canvas {
+	color: var(--accent, #fff);
+}
+.music-room {
+	--halo-color: color-mix(in srgb, var(--accent) calc(32% * var(--halo)), transparent);
+}
+.music-room[data-light="neon"] {
+	--halo-color: color-mix(in srgb, var(--accent) calc(76% * var(--halo)), transparent);
+}
+.room-line,
+.focus-word.lead,
+.room-reading .current {
+	text-shadow:
+		0 2px 10px #08051644,
+		0 0 var(--halo-radius) var(--halo-color);
+}
+.music-room[data-light="none"] :is(.focus-word, .room-line, .room-reading .current) {
+	text-shadow: none;
+}
+.karaoke-word[data-active="true"] {
+	filter: drop-shadow(0 0 var(--halo-radius) var(--halo-color));
+}
+.music-room[data-light="none"] .karaoke-word[data-active="true"] {
+	filter: none;
+}
+.music-room[data-light="spot"] .room-lyrics::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: -1;
+	background: radial-gradient(ellipse closest-side, var(--halo-color), transparent);
+	transform: scale(calc(0.86 + var(--pulse, 0)*0.24));
+	opacity: 0.65;
+}
+.motion-translation {
+	position: absolute;
+	bottom: 0;
+	left: 5%;
+	right: 5%;
+	text-align: center;
+}
+.reading-translation {
+	display: block;
+	font:
+		500 0.61em/1.45 "Inter Variable",
+		sans-serif;
+	opacity: 0.8;
+	margin-top: 0.3em;
+}
+.scene-album .room-stage {
+	gap: 7vw;
+	padding: 1vh 8vw;
+}
+.scene-album .room-record {
+	flex-basis: min(32vw, 45vh);
+}
+.scene-album .room-record .room-cover {
+	border-radius: 5%;
+}
+.scene-album[data-record="true"] .room-cover {
+	border-radius: 50%;
+}
+.scene-album .room-footer {
+	justify-content: center;
+}
+.scene-album .room-lyrics {
+	overflow: hidden;
+}
+.scene-album .karaoke-stage {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto auto auto auto;
+	text-align: left;
+	gap: 2.1vmin;
+	overflow: auto;
+	scrollbar-width: none;
+}
+.scene-album .karaoke-current {
+	grid-area: 2 / 1;
+}
+.scene-album .room-karaoke {
+	font-size: calc(clamp(24px, 4.9vmin, 78px)*var(--size));
+	justify-content: flex-start;
+}
+.scene-album .karaoke-translation {
+	margin: 0.42em 0 0;
+	line-height: 1.25;
+}
+.album-history,
+.scene-album .room-next,
+.album-after {
+	font: var(--weight) calc(clamp(16px, 3.5vmin, 49px)*var(--size))/1.2 var(--face);
+	letter-spacing: -0.035em;
+	opacity: 0.47;
+	overflow-wrap: anywhere;
+	margin: 0;
+}
+.album-history > div:first-child,
+.album-after {
+	opacity: 0.24;
+	filter: blur(0.7px);
+}
+.album-history > div + div {
+	margin-top: 2.1vmin;
+}
+.scene-album .room-next {
+	animation: lyric-rise 0.33s ease-out both;
+}
+@media (max-height: 660px) {
+	.album-history > div:first-child,
+	.album-after {
+		display: none;
+	}
+}
+@media (max-width: 740px) {
+	.scene-album .room-stage {
+		flex-direction: column;
+		gap: 12px;
+		padding-inline: 6vw;
+	}
+	.scene-album .room-record {
+		display: flex;
+		align-items: center;
+		flex: 0 0 auto;
+		width: 100%;
+		gap: 14px;
+	}
+	.scene-album .room-record .room-cover {
+		width: 72px;
+	}
+	.scene-album .room-record .room-byline {
+		margin: 0;
+		flex: 1;
+	}
+	.scene-album .room-lyrics {
+		min-height: 0;
+	}
+	.album-after,
+	.album-history > div:first-child {
+		display: none;
+	}
+	.room-stats {
+		top: 10px;
+		left: 8px;
+		font-size: 10px;
+	}
+}
+[data-transition="depth"] {
+	--lyric-entry: lyric-depth;
+}
+[data-transition="momentum"] {
+	--lyric-entry: lyric-momentum;
+}
+@keyframes lyric-depth {
+	from {
+		opacity: 0;
+		transform: scale(1.36) translateY(0.26em);
+		filter: blur(6px);
+	}
+}
+@keyframes lyric-momentum {
+	from {
+		opacity: 0.08;
+		transform: translate(-0.86em, 0.4em) scale(0.8) rotate(-4deg);
+	}
+}
+[data-transition="none"] .room-lyrics * {
+	animation: none !important;
+	transition: none !important;
+	scroll-behavior: auto !important;
+}
+.scene-impulse .focus-word {
+	font-size: calc(clamp(42px, 12vmin, 160px)*var(--size));
+}
+.scene-impulse .focus-word.lead {
+	letter-spacing: -0.055em;
+}
+.motion-fluid .ambient-art {
+	inset: -2%;
+}
+.motion-fluid .ambient-cover {
+	filter: saturate(1.12);
+	animation: fluid-drift calc(20s / var(--speed, 1)) ease-in-out infinite alternate;
+}
+@keyframes fluid-drift {
+	from {
+		transform: scale(1.02) translate(-0.6%, -0.7%);
+	}
+	to {
+		transform: scale(1.075) translate(1%, 0.6%);
+	}
+}
+.fluid-layer {
+	position: absolute;
+	inset: -6%;
+	width: 112%;
+	height: 112%;
+	opacity: 0.43;
+	filter: saturate(1.6) blur(var(--blur));
+	mask-image: radial-gradient(ellipse at 50% 46%, transparent 7%, black 69%);
+}
+.motion-orbit .ambient-silhouette {
+	animation: ambient-orbit calc(36s / var(--speed, 1)) linear infinite;
+	opacity: 0.61;
+}
+.motion-orbit .ambient-silhouette img {
+	filter: blur(calc(var(--blur) * 0.2)) saturate(1.3);
+}
+@keyframes ambient-orbit {
+	from {
+		transform: rotate(0) translateX(10%) rotate(0);
+	}
+	to {
+		transform: rotate(360deg) translateX(10%) rotate(-360deg);
+	}
+}
+.motion-liquid .ambient-silhouette img {
+	filter: saturate(1.12);
+}
+.music-room.motion-liquid .ambient-silhouette {
+	animation-duration: calc(9s / var(--speed, 1));
+}
+.music-room.motion-liquid .ambient-art::after {
+	animation-duration: calc(8s / var(--speed, 1));
+}
+.motion-liquid .ambient-cover,
+.motion-aurora .ambient-cover,
+.motion-breathe .ambient-cover {
+	animation-duration: calc(12s / var(--speed, 1));
+}
+.motion-aurora .ambient-silhouette {
+	animation-duration: calc(17s / var(--speed, 1));
+}
+.motion-drift .ambient-cover {
+	animation-duration: calc(30s / var(--speed, 1));
+}
+.ambient-colors i:nth-child(1) {
+	animation-duration: calc(21s / var(--speed, 1));
+}
+.ambient-colors i:nth-child(2) {
+	animation-duration: calc(17s / var(--speed, 1));
+}
+.ambient-colors i:nth-child(3) {
+	animation-duration: calc(27s / var(--speed, 1));
+}
+.music-room[data-ambient-motion="off"] .room-backdrop *,
+.music-room[data-ambient-motion="off"] .room-backdrop *::after,
+.music-room[data-playing="false"] .room-backdrop *::after {
+	animation-play-state: paused !important;
+}
+.music-room[data-compact="true"] {
+	display: flex;
+	align-items: center;
+	background: linear-gradient(105deg, color-mix(in srgb, var(--a) 30%, #11101d), #13131d);
+	padding: 0 12px;
+}
+[data-compact="true"] .room-clock {
+	display: none;
+}
+[data-compact="true"] .room-tools {
+	top: calc(50% - 17px);
+	right: 10px;
+	gap: 4px;
+}
+[data-compact="true"] .room-tools button {
+	width: 34px;
+	height: 34px;
+}
+[data-compact="true"] .room-footer {
+	width: 100%;
+	padding: 0 88px 0 0;
+	justify-content: space-between;
+}
+[data-compact="true"] .room-transport,
+[data-compact="true"] .room-mini {
+	zoom: 1;
+	flex-shrink: 0;
+}
+[data-compact="true"] .room-mini {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+[data-compact="true"] .room-cover {
+	width: 56px;
+	height: 56px;
+}
+[data-compact="true"] .room-byline {
+	margin-bottom: 20px;
+	display: block;
+}
+[data-compact="true"] .room-byline strong {
+	display: block;
+	font-size: 13px;
+	opacity: 0.73;
+}
+[data-compact="true"] .room-byline span,
+[data-compact="true"] .room-seek {
+	display: none;
+}
+.compact-line {
+	position: absolute;
+	left: 81px;
+	right: 250px;
+	top: 51%;
+	font: 700 17px/1.3 var(--face);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

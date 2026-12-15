@@ -15,6 +15,7 @@ use windows::{
         UI::{HiDpi::*, Shell::*, WindowsAndMessaging::*},
     },
 };
+pub use work::{cover_bytes, search_song};
 use work::{Event, Job, Workers};
 
 #[derive(Default)]

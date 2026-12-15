@@ -16,22 +16,24 @@ const anchors = [
 	[51, 78],
 	[69, 51]
 ];
-const frameMs = 1000 / 30;
+const frameMs = 1000 / 60;
 
 import type { LyricTransition } from "./preferences";
 export function StarCanvas({
+	appearance,
 	transition = "rise",
 	words,
 	active,
 	playing
 }: {
+	appearance?: string;
 	transition?: LyricTransition;
 	words: SungWord[];
 	active: number;
 	playing: boolean;
 }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
-	const reduce = useReducedMotion();
+	const reduce = useReducedMotion() || transition === "none";
 	const previous = useRef(-1);
 	useLayoutEffect(() => {
 		const el = canvas.current;
@@ -50,7 +52,11 @@ export function StarCanvas({
 				((words[active + 1]?.timeMs ?? words[active].timeMs + 350) - words[active].timeMs) * 0.55
 			)
 		);
-		const fontFamily = getComputedStyle(el).fontFamily;
+		const style = getComputedStyle(el);
+		const fontFamily = style.fontFamily;
+		const color = style.color;
+		const weight = style.fontWeight;
+		const glow = parseFloat(style.getPropertyValue("--halo-radius")) || 0;
 		let fontSize = 32;
 		let width = 1,
 			height = 1,
@@ -81,12 +87,12 @@ export function StarCanvas({
 					ctx.stroke();
 				}
 			}
-			const base = Math.min(width / 13, height / 8, fontSize);
+			const base = Math.min(width / 10, height / 7, fontSize);
 			points.forEach(([x, y], i) => {
 				const current = start + i === active;
 				const size = current ? base * (0.72 + 0.28 * ease) : Math.max(10, base * 0.31);
 				const radius = current ? 4 + 4 * ease : 2;
-				ctx.fillStyle = "white";
+				ctx.fillStyle = current ? color : "white";
 				ctx.beginPath();
 				ctx.moveTo(x, y - radius);
 				ctx.quadraticCurveTo(x, y, x + radius, y);
@@ -96,20 +102,39 @@ export function StarCanvas({
 				ctx.fill();
 				if (current) {
 					ctx.beginPath();
-					ctx.arc(x, y, radius + 2 + 3 * ease, 0, Math.PI * 2);
+					const ring = radius + 3 + 8 * ease;
+					ctx.arc(x, y, ring, 0, Math.PI * 2);
+					ctx.moveTo(x - ring - 5, y);
+					ctx.lineTo(x + ring + 5, y);
+					ctx.moveTo(x, y - ring - 5);
+					ctx.lineTo(x, y + ring + 5);
 					ctx.stroke();
 				}
-				ctx.font = (current ? "800 " : "550 ") + size + "px " + fontFamily;
+				ctx.font = (current ? weight + " " : "550 ") + size + "px " + fontFamily;
 				ctx.textAlign = "center";
 				ctx.textBaseline = "top";
 				const remaining = current ? 1 - ease : 0;
 				ctx.save();
+				if (current && glow) {
+					ctx.shadowColor = color;
+					ctx.shadowBlur = glow * 0.6;
+				}
+				if (transition === "momentum") {
+					ctx.globalAlpha = ease;
+					ctx.translate(remaining * size * (active % 2 ? 1 : -1), 0);
+				}
+				if (transition === "depth") {
+					ctx.globalAlpha = ease;
+					ctx.translate(0, remaining * size * 0.55);
+				}
+
 				ctx.translate(
 					x + (transition === "slide" ? size * remaining : 0),
-					y + radius + 4 + (transition === "rise" ? size * remaining : 0)
+					y + radius + (current ? 12 : 4) + (transition === "rise" ? size * remaining : 0)
 				);
 				if (transition === "fade") ctx.globalAlpha = 1 - remaining;
-				if (transition === "zoom") ctx.scale(1 - 0.5 * remaining, 1 - 0.5 * remaining);
+				if (transition === "zoom" || transition === "depth")
+					ctx.scale(1 - 0.5 * remaining, 1 - 0.5 * remaining);
 				if (transition === "focus" && remaining) ctx.filter = "blur(" + remaining * 4 + "px)";
 				if (transition === "sweep" && remaining) {
 					const w = Math.min(
@@ -160,7 +185,7 @@ export function StarCanvas({
 			observer.disconnect();
 			cancelAnimationFrame(frame);
 		};
-	}, [words, active, playing, reduce, transition]);
+	}, [words, active, playing, reduce, transition, appearance]);
 	return (
 		<canvas
 			className="star-stage star-canvas"

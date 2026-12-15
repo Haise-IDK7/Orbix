@@ -4,18 +4,30 @@ import { useSettingsSync } from "../../hooks/useSettingsSync";
 
 export const scenes = {
 	focus: "Word Focus",
+	impulse: "Impulso",
+	album: "Karaoke con portada",
 	constellation: "Constellation",
 	cinema: "Cinema",
 	reading: "Reading",
 	karaoke: "Karaoke"
 };
-export const transitions = { rise: "Rise", fade: "Fade", slide: "Side slide", zoom: "Zoom", focus: "Soft focus", sweep: "Karaoke wipe" };
+export const transitions = {
+	rise: "Rise",
+	fade: "Fade",
+	slide: "Side slide",
+	zoom: "Zoom",
+	focus: "Soft focus",
+	sweep: "Karaoke wipe",
+	depth: "Profundidad",
+	momentum: "Impulso lateral",
+	none: "Instantánea"
+};
 export type LyricTransition = keyof typeof transitions;
 export const faces = {
 	"space-grotesk": '"Space Grotesk Variable", sans-serif',
-	"unbounded": '"Unbounded Variable", sans-serif',
-	"sora": '"Sora Variable", sans-serif',
-	"outfit": '"Outfit Variable", sans-serif',
+	unbounded: '"Unbounded Variable", sans-serif',
+	sora: '"Sora Variable", sans-serif',
+	outfit: '"Outfit Variable", sans-serif',
 	modern: '"Inter Variable", "Segoe UI", sans-serif',
 	editorial: '"Playfair Display Variable", Georgia, serif',
 	condensed: '"Oswald Variable", "Arial Narrow", sans-serif'
@@ -29,10 +41,33 @@ export const clockFaces = {
 	tall: faces.condensed,
 	modern: faces.modern
 };
+export const borders = {
+	wave: "Onda clásica",
+	twin: "Doble ola",
+	comet: "Cometa",
+	dots: "Puntos",
+	outline: "Contorno fijo"
+};
+export const lights = { soft: "Suave", neon: "Neón", spot: "Foco", none: "Sin halo" };
+export const backgrounds = {
+	liquid: "Liquid clásico",
+	fluid: "Fluido HD",
+	aurora: "Aurora",
+	drift: "Desplazamiento",
+	breathe: "Desenfoque pulsante",
+	orbit: "Órbita",
+	still: "Estático"
+};
 const defaults = {
+	border: "wave",
+	light: "soft",
+	lightPower: "70",
+	speed: "100",
+	weight: "800",
+	hd: "true",
 	scene: "focus",
- transition: "rise",
- ambientMotion: "on",
+	transition: "rise",
+	ambientMotion: "on",
 	font: "modern",
 	size: "100",
 	blur: "18",
@@ -89,7 +124,14 @@ export function useMusicPreferences() {
 		...values,
 		set,
 		transition: choice(transitions, values.transition, "rise"),
-        scene: choice(scenes, values.scene, "focus"),
+		border: choice(borders, values.border, "wave"),
+		light: choice(lights, values.light, "soft"),
+		motion: choice(backgrounds, values.motion, "liquid"),
+		lightPower: bounded(values.lightPower, 0, 100, 70),
+		speed: bounded(values.speed, 25, 200, 100),
+		weight: bounded(values.weight, 400, 900, 800),
+		hd: values.hd === "true",
+		scene: choice(scenes, values.scene, "focus"),
 		font: choice(faces, values.font, "modern"),
 		size: bounded(values.size, 70, 150, 100),
 		blur: bounded(values.blur, 0, 48, 18),
