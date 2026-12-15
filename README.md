@@ -59,6 +59,10 @@ The standard Windows desktop shell has remained largely static for decades:
 
 ---
 
+## Orbix Native for Windows
+
+[Try the standalone Rust music room](native/README.md) with word-level karaoke, translation, animated lyrics and a compact player. Run `cargo run --release --locked --manifest-path native/Cargo.toml -- --demo` on Windows to preview it. The classic desktop app remains available below.
+
 ## What's New in This Fork
 
 <table>
